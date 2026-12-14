@@ -17,6 +17,8 @@ import { audit, can, currentUser, json, preflight } from '../../_shared/json';
 
 interface Pin {
   key: string;
+  /** The display image, as an R2 URL. Absent means "keep whatever is there". */
+  image?: string;
   headline?: string;
   impact?: string;
   pillar?: string;
@@ -89,10 +91,12 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
 
     statements.push(
       env.DB.prepare(
-        `INSERT INTO pins (zotero_key, headline, impact, pillar, note, source_category,
+        `INSERT INTO pins (zotero_key, image, headline, impact, pillar, note, source_category,
                             findings, reviewed, reviewed_by, reviewed_at, added_by, slot)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(zotero_key) DO UPDATE SET
+              image          = CASE WHEN excluded.image IS NULL
+                                    THEN pins.image ELSE excluded.image END,
               headline       = excluded.headline,
               impact         = excluded.impact,
               pillar         = excluded.pillar,
@@ -110,6 +114,9 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
               updated_at     = datetime('now')`,
       ).bind(
         key,
+        // Null rather than empty string: the upsert treats null as "unchanged",
+        // so a save that carries no image never wipes the one already stored.
+        clean(pin.image, 500) || null,
         clean(pin.headline, 300),
         clean(pin.impact, 1200),
         pillar,

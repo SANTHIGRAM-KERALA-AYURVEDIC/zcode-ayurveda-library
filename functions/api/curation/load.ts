@@ -10,7 +10,9 @@ import type { Env } from '../../_shared/json';
 import { can, currentUser, json, preflight } from '../../_shared/json';
 
 interface PinRow {
-  zotero_key: string;
+  zotera_key: string;
+  /** The display image as an R2 URL; NULL means fall back to the static path. */
+  image: string | null;
   headline: string | null;
   impact: string | null;
   pillar: string | null;
@@ -30,7 +32,7 @@ interface PinRow {
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   try {
     const pins = await env.DB.prepare(
-      `SELECT zotero_key, headline, impact, pillar, note, source_category,
+      `SELECT zotero_key, image, headline, impact, pillar, note, source_category,
               added_by, added_at, updated_at,
               findings, reviewed, reviewed_by, reviewed_at, slot
          FROM pins ORDER BY updated_at DESC`,
@@ -76,8 +78,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     return json({
       configured: true,
       settings,
-      pins: pins.map((p) => ({
-        key: p.zotero_key,
+pins: pins.map((p) => ({
+        key: p.zotera_key,
+        // The display image, when the curator has uploaded one. Absent means
+        // the card keeps rendering its static path.
+        image: p.image || undefined,
         headline: p.headline || undefined,
         impact: p.impact || undefined,
         pillar: p.pillar || undefined,

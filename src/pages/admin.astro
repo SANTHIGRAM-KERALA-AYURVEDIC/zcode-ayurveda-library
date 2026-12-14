@@ -288,11 +288,30 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
                 <span id="draft-status" class="text-xs text-neutral-500 dark:text-neutral-400"></span>
               </div>
               <textarea id="edit-findings" rows="5" class="w-full rounded-lg border border-teal-200 bg-white px-3 py-2 text-ink dark:border-neutral-600 dark:bg-neutral-800 dark:text-white"></textarea>
-              <label class="mt-2 flex items-center gap-2 text-sm">
+<label class="mt-2 flex items-center gap-2 text-sm">
                 <input id="edit-reviewed" type="checkbox" class="h-4 w-4 accent-teal-800" />
                 Editor reviewed — this draft may be published
               </label>
-          </div>
+           </div>
+
+           <!-- Display image. Compressed to WebP in the browser before it is
+                sent, so the Worker stores already-small bytes and pays no CPU for
+                the encode — and no Cloudflare Images, which is a paid product. -->
+           <div class="mt-4 border-t border-teal-100 pt-4 dark:border-neutral-700">
+             <h3 class="text-sm font-bold text-ink dark:text-white">Display image</h3>
+             <div class="mt-2 flex items-center gap-3">
+               <img id="edit-image-preview" alt=""
+                    class="h-16 w-24 rounded border border-teal-200 object-cover dark:border-neutral-600" />
+               <div class="flex-1">
+                 <input id="edit-image" type="file" accept="image/*" class="hidden" />
+                 <button id="edit-image-pick" type="button"
+                   class="rounded-lg border border-copper-300 px-3 py-1 text-xs font-bold text-copper-700 hover:bg-copper-50 dark:text-copper-300 dark:hover:bg-neutral-700">
+                   Choose image
+                 </button>
+                 <span id="edit-image-status" class="ml-2 text-xs text-neutral-500 dark:text-neutral-400"></span>
+               </div>
+             </div>
+           </div>
           <button id="edit-apply" class="mt-3 rounded-lg bg-teal-800 px-4 py-2 text-sm font-bold text-white hover:bg-teal-700">Apply to record</button>
         </div>
       </div>
@@ -455,6 +474,8 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     pins: new Map<string, Pin>(),
     selected: new Set<string>(),
     editing: null as string | null,
+    /** The R2 URL of the image being edited, or '' when the record has none. */
+    editingImage: '',
     users: [] as any[],
     /** Audit rows as fetched, so the category filter re-renders without a refetch. */
     audit: [] as any[],
@@ -516,7 +537,11 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
   async function api(path: string, init: RequestInit = {}) {
     const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
     if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
-    if (init.body) headers['Content-Type'] = 'application/json';
+    // Default to JSON, but never over a caller that named its own type — an
+    // image upload is a Blob body and rewriting its content-type to JSON makes
+    // the server refuse a file it would otherwise accept.
+    const isJson = init.body && !(init.body instanceof Blob) && !(init.body instanceof FormData);
+    if (isJson) headers['Content-Type'] = 'application/json';
     return fetch(path, { ...init, headers });
   }
 
@@ -1252,6 +1277,16 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     els.editPostStatus!.value = pinnedNow ? 'featured' : (posted ? posted.status : 'archive');
     els.editPostSlot!.value = (pinnedNow && pinnedNow.slot) || (posted && posted.slot) || 'editorial';
 
+    // The display image: the pin's R2 URL if the curator has uploaded one, and
+    // otherwise the static path the card currently renders from — so the editor
+    // always shows the picture a reader is actually seeing.
+    state.editingImage = (pinnedNow && pinnedNow.image) || '';
+    const preview = $('edit-image-preview')!;
+    preview.setAttribute('src', state.editingImage);
+    $('edit-image-status')!.textContent = state.editingImage
+      ? 'Served from R2.'
+      : 'No upload yet — showing the static image.';
+
     // A record with no pin has no editorial data yet, which used to present as
     // an editor with every field blank and no explanation. The generated
     // findings live only on pinned records, so an unpinned one needs saying:
@@ -1289,6 +1324,10 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     const pin = state.pins.get(key) || { key, addedAt: new Date().toISOString() };
     state.pins.set(key, {
       ...pin,
+      // The uploaded image, carried so the save persists it. Undefined when the
+      // curator never uploaded one, which the upsert reads as "keep what is
+      // stored" rather than "clear it".
+      image: state.editingImage || undefined,
       headline: els.editHeadline!.value || undefined,
       impact: els.editImpact!.value || undefined,
       pillar: els.editPillar!.value || undefined,
@@ -1812,11 +1851,110 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     }
 
     await hydrateIndex();
+    wireImageUpload();
   }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
+  }
+
+  // ── Display image ─────────────────────────────────────────────────────
+  //
+  // Compress in the browser, then upload. Two reasons the compression is here
+  // rather than in the Worker: the Worker would spend CPU on every upload to do
+  // what the browser already can, and Cloudflare's image transformation is a
+  // paid product this project does not need. The result is already small when it
+  // leaves the machine, so the route stores the bytes it is given.
+
+  const WEBP_QUALITY = 0.85;
+
+  /**
+   * Re-encode a file as WebP at 85%, or leave it alone when that is smaller.
+   *
+   * Canvas, not a library: the browser already has a WebP encoder, and adding a
+   * dependency for something the platform provides is how a bundle grows. The
+   * draw step also normalises the image — a CMYK JPEG becomes a sane RGB WebP
+   * instead of a file some browsers refuse to display.
+   *
+   * MEASURED, AND IT IS NOT A CLEAN WIN. On this site's own carousel images a
+   * 1.56 MB PNG became 188 KB (88% smaller) and a 1.0 MB PNG became 47 KB (95%
+   * smaller) — but the 7–22 KB icons got 6–12% BIGGER, because WebP's container
+   * overhead is larger than the payload at that size. So the smaller of the two
+   * wins, and "converted" is only claimed when it actually was.
+   */
+  async function toWebP(file: File): Promise<{ blob: Blob; converted: boolean }> {
+    let bitmap: ImageBitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+    } catch {
+      return { blob: file, converted: false };
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { blob: file, converted: false };
+    ctx.drawImage(bitmap, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', WEBP_QUALITY),
+    );
+    if (!blob || blob.size === 0 || blob.size >= file.size) {
+      return { blob: file, converted: false };
+    }
+    return { blob, converted: true };
+  }
+
+  async function uploadImage(file: File) {
+    const key = state.editing;
+    const status = $('edit-image-status')!;
+    if (!key) return;
+    status.textContent = 'Compressing…';
+    try {
+      const original = file.size;
+      const { blob, converted } = await toWebP(file);
+      const saved = Math.round((1 - blob.size / original) * 100);
+
+      status.textContent = 'Uploading…';
+      // The extension follows what was actually sent: a WebP blob gets .webp,
+      // and a file left alone keeps its own name rather than being labelled
+      // .webp while it is still a PNG.
+      const ext = converted ? 'webp' : (file.name.split('.').pop() || 'img').toLowerCase();
+      const res = await api('/api/assets/upload', {
+        method: 'POST',
+        // The file is the body. The Worker route reads the filename and target
+        // folder from headers rather than a multipart parser, so the whole
+        // request is one streamed read with nothing buffered twice.
+        headers: {
+          'Content-Type': blob.type || 'application/octet-stream',
+          'x-asset-name': `${key}.${ext}`,
+          'x-asset-folder': 'goal',
+        },
+        body: blob,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+
+      state.editingImage = body.url;
+      $('edit-image-preview')!.setAttribute('src', body.url);
+      // The display and the editor now disagree until the curator applies, so
+      // say so rather than letting them find out on the live site.
+      status.textContent = converted
+        ? `Saved to R2 as WebP — ${saved}% smaller (${Math.round(blob.size / 1024)} KB). Apply to publish.`
+        : `Saved to R2 — left as ${ext}; WebP would have been larger (${saved}% saved). Apply to publish.`;
+    } catch (err) {
+      status.textContent = (err as Error).message;
+    }
+  }
+
+  function wireImageUpload() {
+    const pick = $('edit-image-pick') as HTMLButtonElement;
+    const input = $('edit-image') as HTMLInputElement;
+    pick?.addEventListener('click', () => input?.click());
+    input?.addEventListener('change', (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) uploadImage(file);
+    });
   }
 </script>

@@ -1,0 +1,21 @@
+-- 013 — the display image, editable from the editor
+--
+-- WHY THIS EXISTS
+--
+-- A record's display picture was one of two things, and neither was editable at
+-- runtime: it was a path in src/data/articles.ts, which is a committed file, so
+-- changing it meant a git commit rather than an editor action; or it was absent
+-- entirely, because `pins` holds the headline, the impact, the note and the
+-- findings but not the picture.
+--
+-- So a curator could edit every word about a record except its image. Putting
+-- the image URL where the rest of the editable record data already lives makes
+-- it the same shape of work: upload, and the display follows.
+--
+-- Additive and nullable. A row with no image keeps rendering exactly as before,
+-- from the articles.ts path — which is what makes this safe to apply to a live
+-- database: nothing that does not set the column changes behaviour.
+--
+--   node scripts/apply-migration-test.mjs migrations/013-pins-image.sql
+
+ALTER TABLE pins ADD COLUMN image TEXT;
