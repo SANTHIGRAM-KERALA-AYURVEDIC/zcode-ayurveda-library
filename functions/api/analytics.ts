@@ -22,8 +22,6 @@ import { consume, identityFor } from '../_shared/rate-limit';
  * pattern rather than a hypothetical one.
  */
 
-import type { Env } from '../_shared/json';
-import { json, preflight } from '../_shared/json';
 
 /** The Analytics Engine binding, as Cloudflare hands it to a Function. */
 interface AnalyticsEngineDataset {
