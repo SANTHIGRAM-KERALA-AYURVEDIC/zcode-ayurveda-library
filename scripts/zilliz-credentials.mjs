@@ -25,8 +25,10 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Candidate locations, most specific first. */
 const CANDIDATES = [
+  path.resolve(ROOT, '../../ENV/Zlliz-Vector.env'),
   path.resolve(ROOT, '../../Zlliz-Vector.env'),
   path.resolve(ROOT, '../Zlliz-Vector.env'),
+  path.resolve(ROOT, '../../ENV/zilliz-cloud-Dedicated-01-username-password.env'),
   path.resolve(ROOT, '../../zilliz-cloud-Dedicated-01-username-password.env'),
 ];
 

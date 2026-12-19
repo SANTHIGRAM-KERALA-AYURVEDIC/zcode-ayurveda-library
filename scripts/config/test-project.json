@@ -1,0 +1,30 @@
+{
+  "_comment": "Configuration applied to the TEST Pages project (goal-ayurveda-test) by scripts/configure-test.mjs. Production is not written by that script. The values that graduation still needs are read from the credential files one directory above the app (Nvidia.env, Zlliz-Vector.env, Zotero.env, .env), because Cloudflare returns no value for a secret_text variable and the same values already exist there. ZILLIZ_COLLECTION is the only one with no file: it is the collection the vector worker writes to, and is answered here explicitly.",
+  "testProject": "goal-ayurveda-test",
+  "testD1": "472586c5-30da-4c0d-9195-596bf83479d7",
+  "zillizCollection": "goal_articles",
+  "secrets": ["NVIDIA_API_KEY", "ZILLIZ_API_KEY", "ZILLIZ_HOST"],
+  "deployment_configs": {
+    "production": {
+      "compatibility_date": "2025-01-01",
+      "compatibility_flags": [],
+      "fail_open": true,
+      "env_vars": {
+        "ZOTERO_LIBRARY_ID": { "value": "4545912", "type": "secret_text" }
+      },
+      "d1_databases": { "DB": { "id": "472586c5-30da-4c0d-9195-596bf83479d7" } },
+      "r2_buckets": { "BUCKET": { "name": "goal-assets" } },
+      "vectorize_bindings": { "VECTOR_INDEX": { "index_name": "goal-semantic" } },
+      "ai_bindings": { "AI": {} }
+    },
+    "preview": {
+      "compatibility_date": "2025-01-01",
+      "compatibility_flags": [],
+      "fail_open": true,
+      "d1_databases": { "DB": { "id": "472586c5-30da-4c0d-9195-596bf83479d7" } },
+      "r2_buckets": { "BUCKET": { "name": "goal-assets" } },
+      "vectorize_bindings": { "VECTOR_INDEX": { "index_name": "goal-semantic" } },
+      "ai_bindings": { "AI": {} }
+    }
+  }
+}

@@ -60,13 +60,20 @@ async function checkR2(env: Env): Promise<Record<string, Check>> {
 
 async function checkZilliz(env: Env): Promise<Record<string, Check>> {
   if (!env.ZILLIZ_API_KEY || !env.ZILLIZ_HOST) return { zilliz: { ok: false, value: 'secrets not set' } };
-  const res = await fetch(`${env.ZILLIZ_HOST.replace(/\/$/, '')}/v2/vectordb/collections/get_stats`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.ZILLIZ_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ collectionName: env.ZILLIZ_COLLECTION || 'goal_semantic' }),
-  }).then((r) => r.json() as Promise<{ code: number; data?: { rowCount?: number } }>);
-  const rows = res.data?.rowCount;
-  return { zilliz: { ok: res.code === 0 && typeof rows === 'number', value: rows == null ? 'no count' : `${rows} vectors` } };
+  try {
+    const res = await fetch(`${env.ZILLIZ_HOST.replace(/\/$/, '')}/v2/vectordb/collections/get_stats`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.ZILLIZ_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ collectionName: env.ZILLIZ_COLLECTION || 'goal_semantic' }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const payload = await res.json() as { code: number; data?: { rowCount?: number } };
+    const rows = payload.data?.rowCount;
+    return { zilliz: { ok: payload.code === 0 && typeof rows === 'number', value: rows == null ? 'no count' : `${rows} vectors` } };
+  } catch (err) {
+    // Zilliz unavailable (deleted cluster, DNS failure, auth error, etc.) — not a hard failure
+    return { zilliz: { ok: false, value: `unavailable: ${(err as Error).message}` } };
+  }
 }
 
 async function checkWorkersAI(env: Env): Promise<Record<string, Check>> {

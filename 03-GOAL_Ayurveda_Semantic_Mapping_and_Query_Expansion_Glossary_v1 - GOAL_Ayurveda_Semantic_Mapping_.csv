@@ -1,0 +1,159 @@
+GOAL Ayurveda Semantic Mapping and Query expansion Glossary ,,,8/12/2028,,
+ID,Primary Term,Category,Aliases,English gloss,Theme Pillar
+GOAL-001,Abhyanga,Formulation,Oil Massage; Sarvanga Abhyanga; Therapeutic Massage,therapeutic oil massage; external oleation,Evidence
+GOAL-002,Agada Tantra,Branch,Agadatantra; Visha Chikitsa; Toxicology,toxicology; poisoning; antidote,Evidence
+GOAL-003,Agni,Clinical Concept,Jatharagni; Digestive Fire; Metabolic Fire,digestive fire; metabolism,ExploreAyurveda
+GOAL-004,Ahara and Pathya,Clinical Concept,Ahara; Pathya; Apathya; Ayurvedic Diet; Dietetics,therapeutic diet; nutrition; food regimen,ExploreAyurveda
+GOAL-005,Aloe Vera,Medicinal Plant,Aloe barbadensis; Kumari,aloe plant; skin healing and digestive care,Evidence
+GOAL-006,Ama,Clinical Concept,Amavisha; Metabolic Toxin,metabolic residue; toxin accumulation,Evidence
+GOAL-007,Amavata,Clinical Concept,Rheumatoid Arthritis,rheumatoid arthritis; joint inflammation,Evidence
+GOAL-008,Amla,Clinical Concept,Amla Rasa; Sour Taste; Acidic Taste,sour taste; digestive stimulation and metabolic warming,ExploreAyurveda
+GOAL-009,Anumana,Clinical Concept,Inference; Logical Deduction; Pramana; Pariksha,clinical inference; logical deduction; diagnostic reasoning,Evidence
+GOAL-010,Aptopadesha,Clinical Concept,Aptopadesa; Shabda Pramana; Authoritative Testimony; Classical Testimony,authoritative testimony; scriptural and expert evidence,ExploreAyurveda
+GOAL-011,Arbuda,Clinical Concept,Cancer; Oncology; Tumor; Neoplasm,cancer care; oncology; tumor support,Evidence
+GOAL-012,Arjuna,Medicinal Plant,Terminalia arjuna,arjuna bark; heart and vascular health,Evidence
+GOAL-013,Arsha,Clinical Concept,Hemorrhoids; Piles; Fistula in Ano; Bhagandara,anorectal disorders; hemorrhoids; fistula,Evidence
+GOAL-014,Artificial Intelligence in Ayurveda,Plant Science,Artificial Intelligence; Machine Learning; Deep Learning; Predictive Modeling,artificial intelligence; machine learning diagnostics,Innovation
+GOAL-015,Asava and Arishta,Formulation,Asava; Arishta; Fermented Decoction; Herbal Wine,fermented herbal liquid; tonic,Evidence
+GOAL-016,Ashtanga Hridayam,Classical Samhita,Ashtanga Hridaya; Astanga Hrdaya,compendium of Ayurveda; eight-limbed medicine,ExploreAyurveda
+GOAL-017,Ashtanga Sangraha,Classical Samhita,Astanga Samgraha; Astanga Sangraha,classical Ayurvedic compendium; foundational treatise,ExploreAyurveda
+GOAL-018,Ashvayurveda,Veterinary Ayurveda,Ashva Ayurveda; Ashwa Ayurveda; Shalihotra; Shalihotra Shastra; Ashwa Chikitsa; Equine Ayurveda,horse medicine; equine care; veterinary Ayurveda,ExploreAyurveda
+GOAL-019,Ashwagandha,Medicinal Plant,Withania somnifera; Indian Winter Cherry,adaptogen herb; stress and vitality,Evidence
+GOAL-020,Atharvaveda,Classical Text,Atharva Veda; Atharvan; Atharva Samhita,vedic healing text; hymns and medicine,ExploreAyurveda
+GOAL-021,Avaleha,Formulation,Lehya; Lehyam; Herbal Jam; Electuary,herbal confection; semisolid tonic,Evidence
+GOAL-022,Ayurinformatics,Plant Science,Health Informatics; Clinical Decision Support; Ayusoft; Electronic Health Record,health informatics; digital diagnostics,Innovation
+GOAL-023,Basti,Formulation,Vasti; Anuvasana Basti; Niruha Basti; Medicated Enema,medicated enema; colon therapy,Evidence
+GOAL-024,Bhaishajya Ratnavali,Classical Text,Bhaisajya Ratnavali; Bhaishajyaratnavali,formulations compendium; therapeutics,Evidence
+GOAL-025,Bhavaprakasha,Classical Text,Bhavaprakasa; Bhavaprakasha Nighantu,materia medica treatise; clinical therapeutics,Evidence
+GOAL-026,Bhumyamalaki,Medicinal Plant,Phyllanthus niruri; Phyllanthus amarus,stonebreaker herb; liver and viral protection,Evidence
+GOAL-027,Bhuta Vidya,Branch,Graha Chikitsa; Ayurvedic Psychiatry,psychiatry; behavioral and mental disorders,Evidence
+GOAL-028,Bija,Clinical Concept,Beeja; Seed; Germ Cell; Gamete; Ovum and Sperm,seed or germ cell; reproductive essence and heredity,ExploreAyurveda
+GOAL-029,Boswellia,Medicinal Plant,Boswellia serrata; Shallaki,frankincense resin; joint and inflammation care,Evidence
+GOAL-030,Bower Manuscript,Classical Text,Navanitakam; Bower Ms; Ancient Medical Manuscript,ancient medical manuscript; classical prescriptions,ExploreAyurveda
+GOAL-031,Brahmi,Medicinal Plant,Bacopa monnieri; Water Hyssop,memory herb; cognitive and neuroprotection,Evidence
+GOAL-032,Chakradatta,Classical Text,Chakrapani Datta; Chikitsa Sangraha,clinical therapeutics compendium; classical remedies,ExploreAyurveda
+GOAL-033,Charaka Samhita,Classical Samhita,Charaka; Caraka Samhita; Caraka,classical medicine treatise; internal medicine,ExploreAyurveda
+GOAL-034,Churna,Formulation,Choornam; Herbal Powder,herbal powder; dry oral preparation,Evidence
+GOAL-035,Chyawanprash,Formulation,Chyavanaprasha; Chyawanprash Avaleha,rejuvenative herbal jam; immunity tonic,Evidence
+GOAL-036,Dhanurveda,Classical Text,Dhanurveda Samhita; Archery Lore; Martial Tradition,martial tradition; archery lore; classical text,ExploreAyurveda
+GOAL-037,Dhanvantari,Classical Text,Dhanvanthari; Lord Dhanvantari; Deity of Ayurveda,deity of ayurveda; classical symbol of healing,ExploreAyurveda
+GOAL-038,Dhatu,Clinical Concept,Saptadhatu; Body Tissues,body tissues; tissue nourishment,Evidence
+GOAL-039,Dinacharya,Clinical Concept,Daily Regimen; Circadian Routine,daily regimen; circadian habits,ExploreAyurveda
+GOAL-040,Dosha,Clinical Concept,Tridosha; Biological Humors,biological humors; physiological balance,Evidence
+GOAL-041,Dravyaguna,Plant Science,Dravyaguna Vigyana; Materia Medica; Pharmacology of Herbs,herbal pharmacology; materia medica; medicinal properties,ExploreAyurveda
+GOAL-042,Garbha,Clinical Concept,Garba; Garbha Vigyana; Embryo; Fetus; Gestation; Prenatal Care,embryo and fetus; gestation; prenatal and obstetrics concept,ExploreAyurveda
+GOAL-043,Ghrita,Formulation,Ghee; Medicated Ghee; Clarified Butter,medicated ghee; lipid carrier,Evidence
+GOAL-044,Ginger,Medicinal Plant,Zingiber officinale; Shunthi; Ardraka,ginger root; digestion and nausea relief,Evidence
+GOAL-045,Grahani and Amlapitta,Clinical Concept,Grahani; Amlapitta; IBS; Hyperacidity; Gastritis,digestive disorders; acidity; bowel syndrome,Evidence
+GOAL-046,Gridhrasi,Clinical Concept,Sciatica; Lumbar Radiculopathy,sciatica; lower back and nerve pain,Evidence
+GOAL-047,Guduchi,Medicinal Plant,Tinospora cordifolia; Amrita; Giloy,immunomodulator herb; fever and metabolic care,Evidence
+GOAL-048,Guggul,Medicinal Plant,Commiphora wightii; Commiphora mukul,guggul resin; lipid and joint support,Evidence
+GOAL-049,Hastyayurveda,Veterinary Ayurveda,Hasty Ayurveda; Hasti Ayurveda; Gaja Ayurveda; Elephant Ayurveda,elephant medicine; veterinary Ayurveda,ExploreAyurveda
+GOAL-050,Hridroga,Clinical Concept,Cardiovascular Disease; Heart Disease; Cardiac Care,heart disease; cardiovascular care,Evidence
+GOAL-051,Integrative Medicine,Branch,Integrative Healthcare; Whole Person Health; Complementary Medicine; AYUSH,integrative medicine; whole-person care,Evidence
+GOAL-052,Jwara,Clinical Concept,Fever; Pyrexia; Vishamajwara,fever; infectious and inflammatory pyrexia,Evidence
+GOAL-053,Kalamegha,Medicinal Plant,Andrographis paniculata; King of Bitters,andrographis herb; liver and immune support,Evidence
+GOAL-054,Kamala,Clinical Concept,Jaundice; Hepatitis; Liver Disorder,jaundice; liver disease; hepatoprotection,Evidence
+GOAL-055,Kapha,Clinical Concept,Kapha Dosha; Shleshma,structural humor; fluid balance,Evidence
+GOAL-056,Kapikacchu,Medicinal Plant,Mucuna pruriens; Velvet Bean,velvet bean; neurological and Parkinson support,Evidence
+GOAL-057,Kasa and Shwasa,Clinical Concept,Kasa; Shwasa; Bronchial Asthma; Tamaka Shwasa,respiratory care; asthma; cough,Evidence
+GOAL-058,Kashaya,Clinical Concept,Kashaya Rasa; Astringent Taste; Astringency,astringent taste; drying and tissue-contracting action,ExploreAyurveda
+GOAL-059,Kashyapa Samhita,Classical Samhita,Kasyapa Samhita; Vriddha Jivakiya Tantra,classical pediatrics treatise; maternal and child care,ExploreAyurveda
+GOAL-060,Katu,Clinical Concept,Katu Rasa; Pungent Taste; Acrid Taste; Spicy Taste,pungent taste; clearing and digestive ignition,ExploreAyurveda
+GOAL-061,Kaumarabhritya,Branch,Bala Chikitsa; Pediatrics,pediatrics; maternal and child health,Evidence
+GOAL-062,Kayachikitsa,Branch,Kaya Chikitsa; Internal Medicine,internal medicine; general medicine,Evidence
+GOAL-063,Kizhi and Pinda Sweda,Formulation,Pinda Sweda; Patra Pinda Sweda; Navarakizhi; Bolus Fomentation,herbal bolus fomentation; musculoskeletal therapy,Evidence
+GOAL-064,Kriya,Clinical Concept,Kriya Sharira; Chikitsa; Therapeutic Action; Physiological Function,physiological action; therapeutic intervention; body function,Evidence
+GOAL-065,Ksharasutra,Formulation,Kshara Sutra; Medicated Seton; Alkaline Thread,medicated surgical thread; fistula therapy,Evidence
+GOAL-066,Kwatha,Formulation,Kashaya; Decoction; Herbal Decoction,herbal decoction; aqueous extract,Evidence
+GOAL-067,Lavana,Clinical Concept,Lavana Rasa; Salty Taste; Saindhava; Salt,salty taste; moisture retention and softening action,ExploreAyurveda
+GOAL-068,Madhava Nidana,Classical Text,Madhavanidana; Rugvinischaya,clinical diagnosis treatise; pathology,ExploreAyurveda
+GOAL-069,Madhura,Clinical Concept,Madhura Rasa; Sweet Taste; Madhura Skandha,sweet taste; nourishing and tissue-building quality,ExploreAyurveda
+GOAL-070,Manas Roga and Unmada,Clinical Concept,Manas Roga; Unmada; Mental Health; Stress; Anxiety; Depression,mental health; stress; cognitive well-being,Evidence
+GOAL-071,Mandukaparni,Medicinal Plant,Centella asiatica; Gotu Kola,gotu kola; wound healing and cognition,Evidence
+GOAL-072,Marma,Clinical Concept,Marma Chikitsa; Marma Points; Vital Points,vital anatomical points; bodywork therapy,Evidence
+GOAL-073,Matanga Lila,Classical Text,Matangalila; Matalila; Gajashastra; Gajachikitsa,elephant lore; elephant medicine,ExploreAyurveda
+GOAL-074,Medoroga and Sthaulya,Clinical Concept,Sthaulya; Medoroga; Obesity; Dyslipidemia,obesity; metabolic syndrome; lipids,Evidence
+GOAL-075,Molecular Docking and Network Pharmacology,Plant Science,Network Pharmacology; Molecular Docking; Systems Biology; In Silico,computational screening; pathway modeling,Innovation
+GOAL-076,Moringa,Medicinal Plant,Moringa oleifera; Shigru; Drumstick,moringa leaf; nutrition and metabolic support,Evidence
+GOAL-077,Mutrakrichra and Ashmari,Clinical Concept,Mutrakrichra; Ashmari; Urolithiasis; Kidney Stones; Urinary,urinary disorders; kidney stones; dysuria,Evidence
+GOAL-078,Nadi Pariksha,Clinical Concept,Pulse Diagnosis; Nadi Vigyan; Ashtasthana Pariksha,pulse diagnosis; clinical examination,Evidence
+GOAL-079,Nasya,Formulation,Shirovirechana; Nasal Administration; Errhine Therapy,nasal therapy; sinus and cranial care,Evidence
+GOAL-080,Neem,Medicinal Plant,Azadirachta indica; Nimba,neem tree; antimicrobial and skin care,Evidence
+GOAL-081,Netradhara,Clinical Concept,Netra Dhara; Akshi Tarpana; Ocular Irrigation; Eye Wash,ocular therapy; herbal eye irrigation and wash,Evidence
+GOAL-082,Nidana,Clinical Concept,Hetu; Etiology; Clinical Diagnosis,disease etiology; clinical diagnosis,Evidence
+GOAL-083,Nidra,Clinical Concept,Sleep; Traya Upastambha; Restorative Sleep,sleep; one of the three pillars of life; restorative rest,Evidence
+GOAL-084,Nyaya,Philosophical Concept,Nyaya Darshana; Nyaya Philosophy; Logic and Inference,logical reasoning; formal debate and inference,ExploreAyurveda
+GOAL-085,Ojas,Clinical Concept,Ojus; Vital Essence; Immunity,vital essence; immunity; resilience,Evidence
+GOAL-086,Pakshaghata,Clinical Concept,Stroke; Hemiplegia; Paralysis; Neurorehabilitation,stroke recovery; paralysis; neurorehabilitation,Evidence
+GOAL-087,Panchakarma,Formulation,Panchkarma; Bio-purification; Detoxification Therapy,detoxification therapy; cleansing procedures,Evidence
+GOAL-088,Panchamahabhuta,Philosophical Concept,Pancha Mahabhuta; Mahabhuta; Five Elements; Bhuta,five great elements; elemental matter theory,ExploreAyurveda
+GOAL-089,Pandu Roga,Clinical Concept,Pandu; Anemia; Iron Deficiency,anemia; blood deficiency; fatigue,Evidence
+GOAL-090,Pashu Ayurveda,Veterinary Ayurveda,Pashu Chikitsa; Veterinary Ayurveda; Animal Ayurveda,veterinary Ayurveda; animal health,ExploreAyurveda
+GOAL-091,Pippali,Medicinal Plant,Piper longum; Long Pepper,long pepper; respiratory and bioavailability herb,Evidence
+GOAL-092,Pitta,Clinical Concept,Pitta Dosha; Agni Pitta,metabolic humor; thermoregulation,Evidence
+GOAL-093,Prakriti,Clinical Concept,Prakruti; Body Constitution; Ayurvedic Phenotype,body constitution; personalized medicine,Evidence
+GOAL-094,Pramana,Clinical Concept,Pramaan; Means of Knowledge; Valid Cognition; Epistemology,means of valid knowledge; diagnostic evidence; epistemology,Evidence
+GOAL-095,Prameha and Madhumeha,Clinical Concept,Prameha; Madhumeha; Diabetes Mellitus,diabetes mellitus; metabolic disorder,Evidence
+GOAL-096,Prasuti Tantra and Stri Roga,Branch,Prasuti Tantra; Stri Roga; Gynecology; Obstetrics,obstetrics; gynecology; women health,Evidence
+GOAL-097,Punarnava,Medicinal Plant,Boerhavia diffusa,boerhavia herb; kidney and edema support,Evidence
+GOAL-098,Purusha,Philosophical Concept,Consciousness; Pure Awareness; Self Principle,conscious self; pure awareness; philosophical principle,ExploreAyurveda
+GOAL-099,Pushpayurveda,Plant Science,Pushpa Ayurveda; Pushpashastra; Floriculture; Flower Lore; Floral Medicine,flower lore; floriculture; botanical blossoms,ExploreAyurveda
+GOAL-100,Raga Chikitsa and Music,Clinical Concept,Music Therapy; Ayurveda and Music; Sound Therapy; Gandharva Veda,music therapy; sound healing; mood,ExploreAyurveda
+GOAL-101,Raktachapa,Clinical Concept,Hypertension; High Blood Pressure,hypertension; blood pressure; cardiovascular,Evidence
+GOAL-102,Raktamokshana,Formulation,Bloodletting; Jalaukavacharana; Leech Therapy,bloodletting therapy; leech therapy,Evidence
+GOAL-103,Rasa,Clinical Concept,Shad Rasa; Taste; Gustatory Quality; Bodily Fluid; Mercury,taste quality; bodily fluid; alchemical mercury,ExploreAyurveda
+GOAL-104,Rasashastra,Rasashastra Text,Rasa Shastra; Bhasma; Mineral Medicine,herbo-mineral alchemy; metallic preparations,Evidence
+GOAL-105,Rasatarangini,Rasashastra Text,Rasa Tarangini,alchemical pharmaceutics; mineral processing,Evidence
+GOAL-106,Rasavaiseshika,Rasashastra Text,Rasavaiseshika Sutra; Rasa Vaisheshika; Alchemical Physics,alchemical physics; substance properties; classical text,ExploreAyurveda
+GOAL-107,Rasayana Tantra,Branch,Rasayana; Rejuvenation; Geriatrics,rejuvenation; longevity; immunomodulation,Evidence
+GOAL-108,Reverse Pharmacology,Plant Science,Ethnopharmacology; Drug Discovery; Translational Research,drug discovery; translational medicine,Evidence
+GOAL-109,Rigveda,Classical Text,Rig Veda; Rgveda; Rg Veda; Vedic Hymns,earliest vedic hymns; foundational knowledge,ExploreAyurveda
+GOAL-110,Ritucharya,Clinical Concept,Seasonal Regimen; Seasonal Adaptation,seasonal regimen; seasonal adaptation,ExploreAyurveda
+GOAL-111,Sadvritta,Clinical Concept,Sadvrutta; Achara Rasayana; Code of Conduct; Ethical Conduct,ethical conduct; behavioral regimen; mental hygiene,ExploreAyurveda
+GOAL-112,Saffron,Medicinal Plant,Crocus sativus; Kumkuma; Kesar,saffron stigma; mood and antioxidant spice,Evidence
+GOAL-113,Sahasrayogam,Classical Text,Sahasra Yogam; Kerala Formulary,traditional formulations compendium; herbal recipes,Integration
+GOAL-114,Samkhya,Philosophical Concept,Sankhya; Samkhya Darshana; Prakriti and Purusha; Enumeration,classical enumeration philosophy; cosmic evolution framework,ExploreAyurveda
+GOAL-115,Samprapti,Clinical Concept,Pathogenesis; Disease Progression,disease pathogenesis; mechanism,Evidence
+GOAL-116,Sandhivata,Clinical Concept,Sandhigata Vata; Osteoarthritis,osteoarthritis; joint degeneration,Evidence
+GOAL-117,Shad Darshana,Philosophical Concept,Shad Darshan; Six Darshanas; Six Philosophical Systems; Indian Philosophy,six classical philosophies; orthodox philosophical schools,ExploreAyurveda
+GOAL-118,Shalakya Tantra,Branch,Shalakyatantra; ENT; Ophthalmology; Netra Chikitsa,head and neck; eye and ear care,Evidence
+GOAL-119,Shalya Tantra,Branch,Shalyatantra; Surgery; Ksharasutra,surgery; surgical procedures,Evidence
+GOAL-120,Sharngadhara Samhita,Classical Text,Sharangdhara; Sarngadhara Samhita,pharmacy treatise; formulation standards,Evidence
+GOAL-121,Shatavari,Medicinal Plant,Asparagus racemosus,women health herb; reproductive and mucosal care,Evidence
+GOAL-122,Shatkriyakala,Clinical Concept,Shat Kriyakala; Six Stages of Disease; Kriya Kala; Disease Progression Stages,six disease stages; pathogenesis progression; early diagnosis,ExploreAyurveda
+GOAL-123,Shilajit,Formulation,Shilajatu; Asphaltum punjabianum; Mineral Pitch,mineral pitch; vitality and metabolic tonic,Evidence
+GOAL-124,Shirodhara,Formulation,Oil Pouring Therapy; Takradhara; Ksheeradhara,forehead oil therapy; stress relief,Evidence
+GOAL-125,Snehana,Formulation,Oleation; Snehapana; Internal Oleation,oleation therapy; lipid administration,Evidence
+GOAL-126,Soma,Medicinal Plant,Somavalli; Somalata; Soma Rasa; Sarcostemma acidum; Sacred Plant,sacred plant; ritual elixir; botanical tonic,ExploreAyurveda
+GOAL-127,Srotas,Clinical Concept,Srotamsi; Body Channels; Transport Channels,body channels; physiological transport,Evidence
+GOAL-128,Supraja Janana,Clinical Concept,Supraja Janam; Healthy Progeny; Eugenic Conception; Garbha Sanskara,healthy progeny; preconception and fetal wellness,ExploreAyurveda
+GOAL-129,Sushruta Samhita,Classical Samhita,Sushruta; Susruta; Susruta Samhita,classical surgery treatise; surgical medicine,ExploreAyurveda
+GOAL-130,Swasthavritta,Branch,Preventive Medicine; Public Health; Hygiene,preventive health; hygiene; lifestyle,Evidence
+GOAL-131,Swedana,Formulation,Sudation; Steam Therapy; Bashpa Sweda; Nadi Sweda,sudation therapy; herbal steam sweating,Evidence
+GOAL-132,Tadvis Sambhasha,Clinical Concept,Sambhasha; Scientific Discourse; Scholarly Debate; Knowledge Assimilation,scientific discourse; scholarly debate; knowledge synthesis,ExploreAyurveda
+GOAL-133,Taila,Formulation,Thailam; Medicated Oil; Herbal Oil,medicated oil; topical lipid base,Evidence
+GOAL-134,Telemedicine and Digital Health,Plant Science,Telehealth; Mobile Health; Digital Wellness,telemedicine; remote health care,Innovation
+GOAL-135,Tikta,Clinical Concept,Tikta Rasa; Bitter Taste; Bitters,bitter taste; cooling and detoxifying action,ExploreAyurveda
+GOAL-136,Trikatu,Formulation,Three Pungents; Shunthi Maricha Pippali,three-spice blend; bioavailability and digestion,Evidence
+GOAL-137,Triphala,Formulation,Triphala Churna; Three Fruits,three-fruit blend; digestive and antioxidant,Evidence
+GOAL-138,Tulsi,Medicinal Plant,Ocimum tenuiflorum; Ocimum sanctum; Holy Basil,holy basil; respiratory and immunity herb,Evidence
+GOAL-139,Turmeric and Curcumin,Medicinal Plant,Curcuma longa; Haridra; Curcumin,turmeric root; anti-inflammatory spice,Evidence
+GOAL-140,Twak Roga and Kushtha,Clinical Concept,Kushtha; Twak Roga; Skin Diseases; Psoriasis; Eczema; Vitiligo,skin diseases; dermatology; psoriasis,Evidence
+GOAL-141,Vaidya Sadhana,Clinical Concept,Vaidya Saadhana; Physician Discipline; Clinical Practice; Vaidya Vritta,physician discipline; clinical training and practice,ExploreAyurveda
+GOAL-142,Vaisheshika,Philosophical Concept,Vaisheika; Vaisheshika Darshana; Atomic Theory; Padartha,substance and atomism; elemental categories; physical reality,ExploreAyurveda
+GOAL-143,Vajikarana Tantra,Branch,Vajikarana; Virilification; Reproductive Health,reproductive health; vitality; fertility,Evidence
+GOAL-144,Vamana,Formulation,Vamana Karma; Therapeutic Emesis,therapeutic emesis; upper tract cleansing,Evidence
+GOAL-145,Vandhyatva,Clinical Concept,Infertility; PCOS; Artava Kshaya; Menstrual Disorders,infertility; hormonal and menstrual health,Evidence
+GOAL-146,Vata,Clinical Concept,Vata Dosha; Vayu,movement humor; neuromuscular regulation,Evidence
+GOAL-147,Vatarakta,Clinical Concept,Gout; Hyperuricemia,gout; joint pain; uric acid,Evidence
+GOAL-148,Vati and Guggulu,Formulation,Guggulu; Gutika; Herbal Tablet; Resin Preparation,herbal tablet; resin formulation,Evidence
+GOAL-149,Vichara,Clinical Concept,Vichar; Contemplation; Reflective Inquiry; Manas Vichara,reflective inquiry; contemplation; mental deliberation,ExploreAyurveda
+GOAL-150,Vijaya,Medicinal Plant,Cannabis sativa; Cannabis; Bhang; Ganja; Hemp; Marijuana,cannabis plant; pain and spasm relief,Evidence
+GOAL-151,Vijnana and Jnana,Clinical Concept,Jnana; Vijnana; Pratibha; Medha; Smriti; Dhi,experiential knowledge; wisdom; memory and assimilation,Evidence
+GOAL-152,Vikriti,Clinical Concept,Vikruthi; Vikruti; Vikriti Pariksha; Pathology; Morbidity; Dosha Vitiation,pathology; morbid alteration; dosha imbalance and disease state,Evidence
+GOAL-153,Virechana,Formulation,Virechana Karma; Therapeutic Purgation,therapeutic purgation; bowel cleansing,Evidence
+GOAL-154,Virya,Clinical Concept,Veerya; Potency; Active Potency; Thermal Potency,active potency; therapeutic strength; heating or cooling action,Evidence
+GOAL-155,Vrikshayurveda,Plant Science,Vrksayurveda; Surapala; Plant Ayurveda,plant science; botanical health; agro-Ayurveda,ExploreAyurveda
+GOAL-156,Yashtimadhu,Medicinal Plant,Glycyrrhiza glabra; Licorice; Mulethi,licorice root; mucosal soothing and ulcer care,Evidence
+GOAL-157,Yoga and Pranayama,Branch,Yoga; Pranayama; Asana; Meditation; Dhyana,yoga practice; breathwork and mind-body health,Evidence

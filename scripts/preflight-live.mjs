@@ -97,7 +97,8 @@ function checkCredentialFiles() {
     ['Nvidia.env', 'NVIDIA API key'],
   ];
   for (const [file, what] of workspaceFiles) {
-    if (existsSync(path.join(WORKSPACE, file))) {
+    const inEnvDir = existsSync(path.join(WORKSPACE, 'ENV', file));
+    if (existsSync(path.join(WORKSPACE, file)) || inEnvDir) {
       record(`creds: ${file}`, PASS, what);
     } else {
       record(`creds: ${file}`, WARN, `${what} — not found, so checks needing it are skipped`);

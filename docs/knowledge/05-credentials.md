@@ -3,7 +3,15 @@
 Where each credential lives. **No secret values appear in this file** — only the
 variable names and the files that hold them, so a session knows where to look.
 
-## Workspace root — `D:/Kimi/Zcode-SSG-library/`
+## Workspace root — `ENV/` subdirectory (MOVED 2026-12-10)
+
+> **These files used to sit directly at the workspace root. They now live in a
+> subdirectory named `ENV/`**, alongside the move to GitHub Actions repository secrets.
+> Anything still reading `../../<file>` finds nothing and reports a credential as *missing*
+> when it is only moved. `scripts/credentials.mjs` resolves this once (`ENV/<name>`
+> first, root second) — use it rather than another readFileSync.
+
+### The files themselves
 
 | File | Holds | Used by |
 |---|---|---|

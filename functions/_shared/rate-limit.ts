@@ -26,7 +26,13 @@ export interface Limit {
   windowSeconds: number;
 }
 
-export const LIMITS: Record<string, Limit> = {
+// Not Record<string, Limit> on purpose. With that annotation keyof typeof LIMITS is
+// string, so consume(env, 'anything') compiles — and a route with no entry here throws
+// TypeError at runtime. The live /api/analytics beacon did exactly that: every pageview
+// returned 500 "Cannot read properties of undefined (reading 'windowSeconds')", which
+// the security audit only saw as "no 429 in 125 calls". A closed key union makes an
+// unconfigured route a compile error instead of a 500 in production.
+export const LIMITS = {
   // One question is 1 embed + up to 20 retrievals + one 550B generation. 30 in
   // ten minutes is a person asking quickly, or a script that will now be told no.
   ask: { max: 30, windowSeconds: 600 },
@@ -34,6 +40,13 @@ export const LIMITS: Record<string, Limit> = {
   draft: { max: 20, windowSeconds: 600 },
   // The whole-library Zotero search costs an upstream call on every request.
   zoteroSearch: { max: 60, windowSeconds: 600 },
+  // The pageview beacon. Cheap per call, but a stuck client retrying every second
+  // writes with no ceiling, and the analytics read is only as good as its data.
+  // 60 page loads in ten minutes is heavy browsing; the security audit's 125-call
+  // burst is a stuck client, and call 61 tells it no. Without this entry the route
+  // called consume('analytics') against a LIMITS table with no rule for it, which
+  // is unlimited by construction — the gate reported "no 429 in 125 calls".
+  analytics: { max: 60, windowSeconds: 600 },
 };
 
 export class RateLimited extends Error {

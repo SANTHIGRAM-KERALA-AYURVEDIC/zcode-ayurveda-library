@@ -47,6 +47,54 @@ const MAX_ABSTRACT_CHARS = 4000;
 // possible outcome is a refusal.
 const ANSWER_MAX_TOKENS = 6000;
 
+/**
+ * Workers AI generation models, tried in order when NVIDIA is unavailable.
+ *
+ * WHY A LIST RATHER THAN ONE MODEL. Which models are provisioned on a Workers AI
+ * account is not something this code can know, and guessing one is how a fallback
+ * becomes a second outage: it would fail with 404 and the reader would see the
+ * same HTML error page. So each is tried in turn and the first that answers wins.
+ * A model that is not provisioned costs one fast 404, not a request.
+ *
+ * These are instruction-tuned chat models on the same binding the embeddings
+ * already use (`env.AI`), so the fallback adds no new service and no new key —
+ * it is the operator's suggestion on 2026-12-10, after NVIDIA's unavailability
+ * took the answer path down.
+ */
+const WORKERS_AI_MODELS: string[] = [
+  '@cf/meta/llama-3.1-8b-instruct',
+  '@cf/mistral/mistral-7b-instruct-v0.1',
+  '@cf/qwen/qwen1.5-7b-chat-awq',
+];
+
+/**
+ * Generate the answer with Workers AI, on the same binding the embeddings use.
+ *
+ * Returns the raw reply text, or null when no model on this account answers —
+ * null rather than a throw, because the caller's job is to decide what a reader
+ * sees when there is no answer, and this is only one of the two ways to get one.
+ */
+async function completeWithWorkersAI(env: Env, system: string, user: string): Promise<string | null> {
+  if (!env.AI) return null;
+  for (const model of WORKERS_AI_MODELS) {
+    try {
+      const out = (await env.AI.run(model, {
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+        max_tokens: ANSWER_MAX_TOKENS,
+        temperature: 0.2,
+      })) as { response?: string };
+      const text = String(out?.response || '').trim();
+      if (text) return text;
+    } catch (err) {
+      console.warn(`Workers AI ${model} unavailable:`, (err as Error).message);
+    }
+  }
+  return null;
+}
+
 interface AskBody {
   question?: string;
   /** Follow-up turns. Each is { question, answer } from a previous call. */
@@ -157,7 +205,37 @@ function buildUserPrompt(question: string, records: { title: string; authors: st
   ].join('\n');
 }
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+/**
+ * A JSON error, whatever went wrong.
+ *
+ * WHY THIS REPLACES LETTING AN ERROR ESCAPE. On 2026-12-10 the reader's panel
+ * showed "Could not reach the answer service: Unexpected token '<', "<!DOCTYPE
+ * "..." — Cloudflare's HTML "Worker threw exception" page, which the browser then
+ * tried to JSON.parse. The escape came from the rate-limit check: a D1 error was
+ * re-thrown at the route boundary and nothing caught it.
+ *
+ * The rule this encodes is not "handle errors", it is "an exception in this route
+ * is a JSON response, always". A thrown error that becomes an HTML page is a
+ * reader-facing outage dressed as a mystery, because the HTML says nothing about
+ * what failed.
+ */
+function errorJson(err: unknown, question: string): Response {
+  const message = err instanceof Error ? err.message : String(err);
+  console.error('ask route failed:', message);
+  return json({ ok: false, question, error: message }, 200);
+}
+
+export const onRequestPost: PagesFunction<Env> = async (ctx) => {
+  // One boundary for the whole route: a failure here is a JSON answer the panel
+  // can render, never Cloudflare's HTML error page the parser chokes on.
+  try {
+    return await handleAsk(ctx);
+  } catch (err) {
+    return errorJson(err, '');
+  }
+};
+
+async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): Promise<Response> {
   const body = (await request.json().catch(() => null)) as AskBody | null;
   const question = (body?.question || '').trim().slice(0, 600);
 
@@ -186,13 +264,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   // Ceiling against an accident or a loop, checked before anything is bought.
+  //
+  // FAIL OPEN, and this is the fix for a live outage on 2026-12-10. A D1 error
+  // here was re-thrown, escaped the route, and Cloudflare answered the browser
+  // with an HTML "Worker threw exception" page — which the panel then tried to
+  // JSON.parse, so a reader saw "Could not reach the answer service: Unexpected
+  // token '<'". The accounting database is a ceiling, not a dependency: when it
+  // is unavailable the reader still gets their answer, and the only thing lost
+  // is a count. The daily rows_written limit being exhausted (my own doing, with
+  // two full test-D1 reseeds) is exactly the case that took the site down.
   try {
     await consume(env, 'ask', identityFor(request));
   } catch (err) {
     if (err instanceof RateLimited) {
       return json({ ok: false, error: err.message, retryAfter: err.retryAfterSeconds }, 429);
     }
-    throw err;
+    console.warn('rate-limit check failed, serving anyway:', (err as Error).message);
   }
 
   try {
@@ -294,7 +381,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         // absence of an answer object, which the reasoning never has.
         (t) => Boolean(String(t).trim()) && !isReasoningTurn(t),
       );
-      const raw = result.text;
+      let raw = result.text;
+      let usedFallback = false;
+
+      // NVIDIA unavailable or unusable: fall back to Workers AI, on the same
+      // binding the embeddings already use. This is the difference between a
+      // reader getting an answer and a reader getting an error page, and it
+      // fires on 2026-12-10's shape of failure — a provider outage, or a D1
+      // write that escapes and takes the route with it.
+      if (!raw.trim() || isReasoningTurn(raw)) {
+        const viaWorkers = await completeWithWorkersAI(env, SYSTEM, buildUserPrompt(question, records));
+        if (viaWorkers) {
+          raw = viaWorkers;
+          usedFallback = true;
+          console.warn('answered with Workers AI fallback, not NVIDIA');
+        }
+      }
 
       // Parse the reply. Prose is the answer; a claims object is gated span by span.
       let answer: string;
@@ -345,6 +447,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         ok: true,
         question,
         answer,
+        // Which provider produced it. "nvidia" is the normal path; "workers-ai"
+        // means the primary was unavailable and the reader is reading a
+        // fallback — visible here rather than guessed at later, because a
+        // fallback answering is a fact worth knowing.
+        provider: usedFallback ? 'workers-ai' : 'nvidia',
         // False whenever the reply was not a complete, parseable grounded
         // answer — so a caller can tell "answered" from "retrieved but not
         // answered" without reading the text.
