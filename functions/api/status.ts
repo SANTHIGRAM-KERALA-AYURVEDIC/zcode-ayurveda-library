@@ -96,7 +96,7 @@ async function checkNvidia(env: Env): Promise<Record<string, Check>> {
       // an empty content field, which reads as a dead model and is not one. This
       // check is reachability and latency, not answer quality; /api/ask is where
       // answer quality is measured.
-      max_tokens: 32,
+      max_completion_tokens: 32,
       temperature: 0,
     }),
   });

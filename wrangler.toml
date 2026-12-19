@@ -10,7 +10,7 @@
 # A hyphen is not a property name, so the Function reads it by bracket notation; see
 # functions/api/analytics.ts.
 [[analytics_engine_datasets]]
-binding = "GOAL-ANALYTICS"
+binding = "WAE"
 dataset = "GOAL_ANALYTICS"
 # GOAL — Cloudflare configuration
 # Static site on Pages, API in Pages Functions, data in D1, large assets in R2,

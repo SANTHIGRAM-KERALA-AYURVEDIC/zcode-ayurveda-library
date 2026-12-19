@@ -1,6 +1,13 @@
 # The Warm Answer Cache — plan
 
-**Date:** 2026-12-08 · **Owner:** nikhil · **Status:** plan, not yet built
+**Date:** 2026-12-08 · **Owner:** nikhil · **Status:** SUPERSEDED 2026-12-20 — do not build from this file
+
+> **The build plan is now `docs/plans/ask-ai-answers-build-plan.md`.** It carries the operator's
+> rulings verbatim. Three things in this file were overruled after it was written: the wave
+> table driven by `hits` (generation is lazy, on click, and a per-serve hit count is a write on
+> the hot path, so it must not happen), the "store as a draft" step in §1 (there is no draft
+> state), and the bulk sequence in §9 (nothing is generated in bulk). §2 and §3 are still true.
+> §7 is true except for the hit counts.
 **Why this file exists:** pre-generated answers have been discussed for a full
 session without a single concrete artefact. This is the plan and the one real
 draft that should have existed sooner.

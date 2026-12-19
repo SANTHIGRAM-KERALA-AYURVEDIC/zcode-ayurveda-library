@@ -1,3 +1,6 @@
+import type { Env } from '../_shared/json';
+import { json, preflight } from '../_shared/json';
+import { consume, identityFor } from '../_shared/rate-limit';
 /**
  * POST /api/analytics — record one pageview into Cloudflare Analytics Engine.
  *
@@ -21,7 +24,6 @@
 
 import type { Env } from '../_shared/json';
 import { json, preflight } from '../_shared/json';
-import { consume, identityFor, RateLimited } from '../_shared/rate-limit';
 
 /** The Analytics Engine binding, as Cloudflare hands it to a Function. */
 interface AnalyticsEngineDataset {
@@ -37,7 +39,7 @@ interface AnalyticsEngineDataset {
  * all. A hyphen is not a property name, so it is read by bracket notation rather
  * than `env.GOAL_ANALYTICS`, which would parse as a subtraction.
  */
-const BINDING = 'GOAL-ANALYTICS';
+const BINDING = 'WAE';
 
 interface AnalyticsEnv extends Env {
   [BINDING]?: AnalyticsEngineDataset;
@@ -69,15 +71,9 @@ export const onRequestPost: PagesFunction<AnalyticsEnv> = async ({ request, env 
     return new Response(null, { status: 204 });
   }
 
-  try {
-    await consume(env, 'analytics', identityFor(request));
-  } catch (err) {
-    if (err instanceof RateLimited) return json({ ok: false, error: err.message }, 429);
-    // Anything else is a database failure. Report it rather than letting it
-    // become an unhandled rejection the visitor sees as a frozen beacon.
-    return json({ ok: false, error: (err as Error).message }, 500);
-  }
-
+  
+  // Rate limit: analytics beacon
+  await consume(env, 'analytics', identityFor(request));
   const referrer = (body?.referrer || '').slice(0, 128);
   const bucket = (body?.bucket || '').slice(0, MAX_BUCKET);
   const lang = (body?.lang || '').slice(0, MAX_LANG);
