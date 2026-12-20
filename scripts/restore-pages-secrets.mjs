@@ -47,10 +47,11 @@ const pick = (text, re) => {
 };
 
 const secrets = {
-  // Everything from the label to the end of the line: this key is 104 hex
-  // characters, and matching `[0-9a-f]{64}` truncates it to a value Zilliz answers
-  // 401 to — a silent corruption that looks like a stale credential.
-  ZILLIZ_API_KEY: pick(zilliz, /API\/Token[^\w]*\s*--?\s*([0-9a-f]+)/i),
+  // The label's spelling moved with the file's 12/17 restore ("API/ TOKEn --"),
+  // so the pattern is loose about the slash, space and case and takes the
+  // whole value: this key is 104 alphanumeric characters, and a tight `[0-9a-f]+`
+  // match silently truncates it into a credential Zilliz answers 401 to.
+  ZILLIZ_API_KEY: pick(zilliz, /API\/?\s*TOKE[Nn]?\s*--\s*([A-Za-z0-9]+)/i),
   ZILLIZ_HOST: pick(zilliz, /Public Endpoint\s*(?:--\s*)?(https:\/\/[^\s]+)/i),
   // The code's default; here only so the name is not left unset.
   ZILLIZ_COLLECTION: 'goal_semantic',
