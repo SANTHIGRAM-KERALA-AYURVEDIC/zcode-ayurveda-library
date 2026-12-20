@@ -30,18 +30,26 @@ type Check = { ok: boolean; value?: string; detail?: string; ms?: number };
 async function checkD1(env: Env): Promise<Record<string, Check>> {
   // Per-poll D1 check: a single reachability probe, not three COUNT(*) scans.
   // COUNT(*) over the mirror exhausted the account's daily read row limit.
-  await env.DB.prepare('SELECT 1 AS n').all();
-  const cursor = await env.DB.prepare('SELECT last_run_at, last_status FROM sync_cursor WHERE id = 1').first<{
-    last_run_at: string | null; last_status: string | null;
-  }>();
-  return {
-    d1: { ok: true, value: 'reachable' },
-    nightly: {
-      ok: Boolean(cursor?.last_run_at),
-      value: cursor?.last_run_at || 'never',
-      detail: cursor?.last_status || undefined,
-    },
-  };
+  try {
+    await env.DB.prepare('SELECT 1 AS n').all();
+    const cursor = await env.DB.prepare('SELECT last_run_at, last_status FROM sync_cursor WHERE id = 1').first<{
+      last_run_at: string | null; last_status: string | null;
+    }>();
+    return {
+      d1: { ok: true, value: 'reachable' },
+      nightly: {
+        ok: Boolean(cursor?.last_run_at),
+        value: cursor?.last_run_at || 'never',
+        detail: cursor?.last_status || undefined,
+      },
+    };
+  } catch (err) {
+    // D1 down (daily row limit, etc.) — not a hard failure; the board stays readable
+    return {
+      d1: { ok: false, value: `unavailable: ${(err as Error).message}` },
+      nightly: { ok: false, value: 'unknown', detail: 'unavailable' },
+    };
+  }
 }
 
 async function checkR2(env: Env): Promise<Record<string, Check>> {
