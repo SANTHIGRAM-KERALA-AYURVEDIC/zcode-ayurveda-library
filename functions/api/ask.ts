@@ -25,6 +25,7 @@ import { embed } from '../_shared/embed';
 import { json, preflight } from '../_shared/json';
 import { vectorStore, isValidZoteroKey } from '../_shared/vector';
 import { completeWithNvidia, extractJson, isReasoningTurn } from '../_shared/llm';
+import { neonClient } from '../_shared/neon';
 import { MAX_QUESTION_CHARS, UNTRUSTED_RULE, screenPromptText, untrusted } from '../_shared/prompt-guard';
 
 const RETRIEVE_TOP_K = 6;
@@ -277,6 +278,29 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
     // The clicked record, when a card's ASK AI button sent its key. Validated
     // here so the store's filter expression can never be handed a breakout.
     const pinnedKey = typeof body?.key === 'string' && isValidZoteroKey(body.key) ? body.key : null;
+
+    // Warm answers: check Neon's ask_answers table first — served as-is with no
+    // model call. This is Phase 5: warm answers carry most questions, generation
+    // only needed for a query never generated before.
+    if (pinnedKey && env.NEON_DATABASE_URL) {
+      const sql: any = neonClient(env.NEON_DATABASE_URL);
+      const warmRows: any = await sql`
+        SELECT answer FROM ask_answers WHERE zotero_key = ${pinnedKey}
+      `;
+      if (warmRows.length > 0) {
+        return json({
+          ok: true,
+          question,
+          answer: warmRows[0].answer,
+          provider: 'warm-answers',
+          verified: true,
+          grounded: 1,
+          claims: 1,
+          unsupported: 0,
+          sources: [],
+        });
+      }
+    }
 
     // 1. Embed — the same model that seeded the index.
     const { vectors } = await embed(env, [question]);

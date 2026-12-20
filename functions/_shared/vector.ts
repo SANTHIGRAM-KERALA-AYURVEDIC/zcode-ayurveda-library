@@ -231,6 +231,16 @@ function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
   const neonUrl = env.NEON_DATABASE_URL;
   const sql: any = neonClient(neonUrl);
 
+  // Ensure the vector table exists on first use (idempotent).
+  void sql`
+    CREATE TABLE IF NOT EXISTS record_vectors (
+      zotero_key TEXT PRIMARY KEY,
+      embedding vector(384) NOT NULL,
+      model TEXT DEFAULT 'bge-small-en-v1.5',
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `;
+
   return {
     provider: 'neon',
     maxTopK: 1000,
