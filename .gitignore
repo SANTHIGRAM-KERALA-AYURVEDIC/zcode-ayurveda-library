@@ -13,9 +13,10 @@ dist/
 _probe/
 scripts/.d1-uuid
 
-# Generated data — the Zotero snapshot and the per-item mirror are build outputs,
-# not source. They are 45 MB of derived content in a code repository.
-src/content/items/
+# Generated data — the Zotero snapshot is a build output, not source.
+# all-items.json is committed so the build doesn't need sync:zotero first.
+src/content/items/*
+!src/content/items/all-items.json
 public/data/search-index.json
 public/data/search-docs.json
 public/data/embeddings.json
