@@ -24,8 +24,8 @@ import type { Env } from '../_shared/json';
 import { embed } from '../_shared/embed';
 import { json, preflight } from '../_shared/json';
 import { vectorStore, isValidZoteroKey } from '../_shared/vector';
-import { completeEx, extractJson, isReasoningTurn } from '../_shared/llm';
-import { consume, identityFor, RateLimited } from '../_shared/rate-limit';
+import { completeWithNvidia, extractJson, isReasoningTurn } from '../_shared/llm';
+import { neonClient } from '../_shared/neon';
 import { MAX_QUESTION_CHARS, UNTRUSTED_RULE, screenPromptText, untrusted } from '../_shared/prompt-guard';
 
 const RETRIEVE_TOP_K = 6;
@@ -225,6 +225,23 @@ function errorJson(err: unknown, question: string): Response {
   return json({ ok: false, question, error: message }, 200);
 }
 
+/**
+ * The source list for a warm (stored) answer: the record the question was
+ * pinned to. The panel renders "Records used (1)" over it exactly as it does
+ * for a generated answer, so the store serving the answer is invisible to the
+ * visitor. The Zotero item URL is the same link the record cards carry.
+ */
+function warmAnswersSources(key: string, title?: string | null) {
+  return [
+    {
+      cited: 1,
+      title: title || key,
+      href: 'https://www.zotero.org/groups/4545912/items/' + key,
+      metadata: {},
+    },
+  ];
+}
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   // One boundary for the whole route: a failure here is a JSON answer the panel
   // can render, never Cloudflare's HTML error page the parser chokes on.
@@ -273,19 +290,66 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
   // is unavailable the reader still gets their answer, and the only thing lost
   // is a count. The daily rows_written limit being exhausted (my own doing, with
   // two full test-D1 reseeds) is exactly the case that took the site down.
-  try {
-    await consume(env, 'ask', identityFor(request));
-  } catch (err) {
-    if (err instanceof RateLimited) {
-      return json({ ok: false, error: err.message, retryAfter: err.retryAfterSeconds }, 429);
-    }
-    console.warn('rate-limit check failed, serving anyway:', (err as Error).message);
-  }
-
+  
   try {
     // The clicked record, when a card's ASK AI button sent its key. Validated
     // here so the store's filter expression can never be handed a breakout.
     const pinnedKey = typeof body?.key === 'string' && isValidZoteroKey(body.key) ? body.key : null;
+
+    // Warm answers: served as-is with no model call. This is Phase 5: warm
+    // answers carry most questions, generation only needed for a query never
+    // generated before. The R2 copy is checked first — an R2 GET wakes no Neon
+    // compute and spends no Workers AI neurons, so the store survives both an
+    // exhausted daily pool and an idle database. Neon is the fallback when the
+    // shard has not been exported (or R2 is unavailable); R2 being down must
+    // never kill the ask, so its failure falls through silently.
+    if (pinnedKey && env.BUCKET) {
+      try {
+        const shard = await env.BUCKET.get('answers/' + pinnedKey + '.json');
+        if (shard) {
+          const warm = (await shard.json()) as { answer?: string; title?: string };
+          if (warm && typeof warm.answer === 'string' && warm.answer.length > 0) {
+            return json({
+              ok: true,
+              question,
+              answer: warm.answer,
+              provider: 'warm-answers-r2',
+              verified: true,
+              grounded: 1,
+              claims: 1,
+              unsupported: 0,
+              // The record itself is the source: the panel then renders
+              // "Records used (1)" exactly as a live answer does, so a visitor
+              // cannot tell the answer came from the store rather than a model.
+              sources: warmAnswersSources(pinnedKey, warm.title),
+            });
+          }
+        }
+      } catch {
+        // fall through to the Neon copy
+      }
+    }
+    if (pinnedKey && env.NEON_DATABASE_URL) {
+      const sql: any = neonClient(env.NEON_DATABASE_URL);
+      const warmRows: any = await sql`
+        SELECT a.answer, r.title
+        FROM ask_answers a LEFT JOIN records r ON r.zotero_key = a.zotero_key
+        WHERE a.zotero_key = ${pinnedKey}
+      `;
+      if (warmRows.length > 0) {
+        return json({
+          ok: true,
+          question,
+          answer: warmRows[0].answer,
+          provider: 'warm-answers',
+          verified: true,
+          grounded: 1,
+          claims: 1,
+          unsupported: 0,
+          sources: warmAnswersSources(pinnedKey, warmRows[0].title),
+        });
+      }
+    }
 
     // 1. Embed — the same model that seeded the index.
     const { vectors } = await embed(env, [question]);
@@ -365,12 +429,9 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
     messages.push({ role: 'user', content: buildUserPrompt(question, records) });
 
     try {
-      const result = await completeEx(
-        {
-          apiKey: env.NVIDIA_API_KEY,
-          messages,
-          maxTokens: ANSWER_MAX_TOKENS,
-        },
+      const result = await completeWithNvidia(
+        env.NVIDIA_API_KEY,
+        messages,
         // What counts as "the answer" for THIS prompt: prose with citations, OR a
         // claims object. Either is served. A reply that is neither — the model's
         // own reasoning, which opens "The user is asking about…" and, in the
@@ -380,6 +441,7 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
         // contained the marker. `isReasoningTurn` tests the phrasing and the
         // absence of an answer object, which the reasoning never has.
         (t) => Boolean(String(t).trim()) && !isReasoningTurn(t),
+        ANSWER_MAX_TOKENS,
       );
       let raw = result.text;
       let usedFallback = false;

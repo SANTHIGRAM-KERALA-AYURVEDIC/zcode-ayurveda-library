@@ -268,8 +268,16 @@
       try {
         scores = await semanticScore(query);
       } catch (err) {
-        els.count.textContent = `${err.message}`;
+        // The layering rule: when the embedding path is down (the day's AI
+        // budget spent, a vendor outage), keyword matches fill in so the
+        // visitor still gets a working page. The note names the mode honestly
+        // but quietly — the old behaviour (an error line and zero results) is
+        // what made an outage feel like a broken site.
         state.loadingSemantic = false;
+        const kwScores = keywordScore(query);
+        const kwResults = filterAndRank(kwScores);
+        render(kwResults, Math.round(performance.now() - t0), false);
+        els.count.textContent = 'Showing keyword matches — meaning search is briefly unavailable.';
         return;
       }
       state.loadingSemantic = false;

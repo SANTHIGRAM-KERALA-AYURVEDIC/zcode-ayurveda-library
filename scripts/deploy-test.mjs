@@ -23,6 +23,11 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEST_PROJECT = 'goal-ayurveda-test';
 
+// `--reseed` opts in to re-seeding the test D1 from the newest backup.
+// Without it, the test deploy leaves the existing test database alone —
+// no full re-seed, no D1 write-spike from the deploy itself.
+const reseed = process.argv.includes('--reseed');
+
 const cred = readFileSync(path.resolve(ROOT, '../../Cloudflare.env'), 'utf8');
 const token = cred.match(/cfat_[A-Za-z0-9]+/)?.[0];
 if (!token) {
@@ -37,9 +42,14 @@ async function main() {
   console.log('== building locally');
   execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
 
-  // 2. Test D1, the same schema and contents as production, from the backup.
-  await copySchema(TEST_D1, token);
-  await seedFromBackup(TEST_D1, path.join(ROOT, 'backups'), token);
+  // 2. Test D1 — seeded only when `--reseed` is passed. Normal deploys leave the
+  // existing test database alone (no full re-seed, no D1 write-spike from deploy).
+  if (reseed) {
+    await copySchema(TEST_D1, token);
+    await seedFromBackup(TEST_D1, path.join(ROOT, 'backups'), token);
+  } else {
+    console.log('--reseed not passed — test database left as-is');
+  }
 
   // 3. Deploy to the test project only.
   console.log('== deploying to', TEST_PROJECT);

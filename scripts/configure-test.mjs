@@ -60,6 +60,12 @@ const read = (file) => {
 
 const nvidiaRaw = read('Nvidia.env');
 const zillizRaw = read('Zlliz-Vector.env');
+// ENV/NEON.env holds the raw postgresql:// URL, possibly wrapped across lines.
+const neonUrl = (() => {
+  const text = read('NEON.env');
+  const idx = text.indexOf('postgresql://');
+  return idx === -1 ? undefined : text.slice(idx).replace(/\s+/g, '');
+})();
 
 const zoteroKey = Object.fromEntries(
   readFileSync(path.join(ROOT, '.env'), 'utf8')
@@ -81,6 +87,7 @@ const SECRETS = {
   ZILLIZ_API_KEY: zillizKey,
   ZILLIZ_HOST: zillizHost,
   ZILLIZ_COLLECTION: zillizCollection,
+  NEON_DATABASE_URL: neonUrl,
 };
 
 const H = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };

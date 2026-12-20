@@ -21,19 +21,21 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORKSPACE = path.resolve(ROOT, '../..');
+const ENV_DIR = path.join(WORKSPACE, 'ENV');
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '');
 
 const cred = read(path.join(WORKSPACE, 'Cloudflare.env'));
 const token = cred.match(/cfat_[A-Za-z0-9]+/)?.[0];
-const account = cred.match(/accounts\/([0-9a-f]+)/)?.[1];
-if (!token || !account) {
-  console.error('No Cloudflare token or account id in Cloudflare.env.');
+const account = cred.match(/accounts\/([0-9a-f]+)/)?.[1] || 'a6ccff0a3b9454a9bca8864c20535384';
+if (!token) {
+  console.error('No Cloudflare token in Cloudflare.env.');
   process.exit(1);
 }
 
 const app = read(path.join(ROOT, '.env'));
-const zilliz = read(path.join(WORKSPACE, 'Zlliz-Vector.env'));
-const nvidia = read(path.join(WORKSPACE, 'Nvidia.env'));
+const zilliz = read(path.join(ENV_DIR, 'Zlliz-Vector.env'));
+const nvidia = read(path.join(ENV_DIR, 'Nvidia.env'));
+const zotero = read(path.join(ENV_DIR, 'Zotero.env'));
 
 // Take the last of each: these files are prose with the value on the same line
 // as its label, and a `mkv`-style grep can catch the label's own heading first.
@@ -45,16 +47,24 @@ const pick = (text, re) => {
 };
 
 const secrets = {
-  // Everything from the label to the end of the line: this key is 104 hex
-  // characters, and matching `[0-9a-f]{64}` truncates it to a value Zilliz answers
-  // 401 to — a silent corruption that looks like a stale credential.
-  ZILLIZ_API_KEY: pick(zilliz, /API\/Token[^\w]*\s*--?\s*([0-9a-f]+)/i),
+  // The label's spelling moved with the file's 12/17 restore ("API/ TOKEn --"),
+  // so the pattern is loose about the slash, space and case and takes the
+  // whole value: this key is 104 alphanumeric characters, and a tight `[0-9a-f]+`
+  // match silently truncates it into a credential Zilliz answers 401 to.
+  ZILLIZ_API_KEY: pick(zilliz, /API\/?\s*TOKE[Nn]?\s*--\s*([A-Za-z0-9]+)/i),
   ZILLIZ_HOST: pick(zilliz, /Public Endpoint\s*(?:--\s*)?(https:\/\/[^\s]+)/i),
   // The code's default; here only so the name is not left unset.
   ZILLIZ_COLLECTION: 'goal_semantic',
   NVIDIA_API_KEY: pick(nvidia, /(nvapi-[A-Za-z0-9_-]{20,})/),
   ZOTERO_API_KEY: pick(app, /ZOTERO_API_KEY\s*=\s*([^\s]+)/),
   ZOTERO_LIBRARY_ID: pick(app, /ZOTERO_LIBRARY_ID\s*=\s*([^\s]+)/),
+  // ASK AI's warm-answer + vector paths read Neon (owner-approved, same as TEST).
+  // ENV/NEON.env holds the raw postgresql:// URL, possibly wrapped across lines.
+  NEON_DATABASE_URL: (() => {
+    const t = read(path.join(ENV_DIR, 'NEON.env'));
+    const i = t.indexOf('postgresql://');
+    return i === -1 ? undefined : t.slice(i).replace(/\s+/g, '');
+  })(),
 };
 
 const missing = Object.entries(secrets).filter(([, v]) => !v).map(([k]) => k);

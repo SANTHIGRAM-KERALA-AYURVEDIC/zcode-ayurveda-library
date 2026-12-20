@@ -7,10 +7,11 @@
  * write and the archive has somewhere to read.
  *
  * Admin-only: a count is a platform decision, not a curation one.
+ * Reads/writes Neon on TEST; D1 on Production.
  */
 
 import type { Env } from '../../_shared/json';
-import { audit, can, currentUser, json, preflight } from '../../_shared/json';
+import { audit, can, currentUser, json, preflight, neonClient } from '../../_shared/json';
 
 const SLOTS = ['monthly', 'editorial', 'explore', 'evidence', 'innovation', 'integration'];
 
@@ -32,19 +33,33 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     return json({ error: 'Expected a body of the shape { settings: [{ slot, perYear }] }.' }, 400);
   }
 
-  const statements = [];
+  if (env.NEON_DATABASE_URL) {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+
+    for (const s of body.settings) {
+      if (!s || typeof s.slot !== 'string' || !SLOTS.includes(s.slot)) continue;
+      const n = Number(s.perYear);
+      if (!Number.isInteger(n) || n < 1 || n > 40) continue;
+
+      await sql`
+        INSERT INTO carousel_settings (slot, per_year) VALUES (${s.slot}, ${n})
+        ON CONFLICT(slot) DO UPDATE SET per_year = excluded.per_year, updated_at = NOW()
+      `;
+    }
+
+    await audit(env, session.email, 'carousel_settings.save', null, { count: body.settings.length });
+    return json({ ok: true, saved: body.settings.length });
+  }
+
+  const statements: any[] = [];
   for (const s of body.settings) {
     if (!s || typeof s.slot !== 'string' || !SLOTS.includes(s.slot)) continue;
     const n = Number(s.perYear);
-    // 1-40 keeps a typo from emptying a row; the UI enforces the narrower
-    // governance band on Monthly.
     if (!Number.isInteger(n) || n < 1 || n > 40) continue;
-    statements.push(
-      env.DB.prepare(
-        `INSERT INTO carousel_settings (slot, per_year) VALUES (?, ?)
-         ON CONFLICT(slot) DO UPDATE SET per_year = excluded.per_year, updated_at = datetime('now')`,
-      ).bind(s.slot, n),
-    );
+    statements.push(env.DB.prepare(
+      `INSERT INTO carousel_settings (slot, per_year) VALUES (?, ?)
+       ON CONFLICT(slot) DO UPDATE SET per_year = excluded.per_year, updated_at = datetime('now')`,
+    ).bind(s.slot, n));
   }
 
   if (!statements.length) return json({ ok: true, saved: 0 });
@@ -58,4 +73,4 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   }
 };
 
-export const onRequestOptions: PagesFunction<Env> = () => preflight();
+export const onRequestOptions: PagesFunction<Env> = async () => preflight();
