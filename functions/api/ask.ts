@@ -24,7 +24,7 @@ import type { Env } from '../_shared/json';
 import { embed } from '../_shared/embed';
 import { json, preflight } from '../_shared/json';
 import { vectorStore, isValidZoteroKey } from '../_shared/vector';
-import { completeEx, completeWithNvidia, extractJson, isReasoningTurn } from '../_shared/llm';
+import { completeWithNvidia, extractJson, isReasoningTurn } from '../_shared/llm';
 import { MAX_QUESTION_CHARS, UNTRUSTED_RULE, screenPromptText, untrusted } from '../_shared/prompt-guard';
 
 const RETRIEVE_TOP_K = 6;

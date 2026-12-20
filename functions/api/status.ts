@@ -28,10 +28,6 @@ import { EMBED_DIMENSION } from '../_shared/embed';
 type Check = { ok: boolean; value?: string; detail?: string; ms?: number };
 
 async function checkD1(env: Env): Promise<Record<string, Check>> {
-  const q = async (sql: string) => {
-    const r = await env.DB.prepare(sql).all<{ n: number }>();
-    return Number(r.results?.[0]?.n ?? -1);
-  };
   // Per-poll D1 check: a single reachability probe, not three COUNT(*) scans.
   // COUNT(*) over the mirror exhausted the account's daily read row limit.
   await env.DB.prepare('SELECT 1 AS n').all();
