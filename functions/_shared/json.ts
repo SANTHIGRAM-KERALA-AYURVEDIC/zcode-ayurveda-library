@@ -6,6 +6,9 @@
  * API needs — hashing, signing, verifying — is done with those.
  */
 
+import { neonClient } from './neon';
+export { neonClient };
+
 export interface Env {
   DB: D1Database;
   /** Workers AI binding, used to embed search queries and nightly deltas. */
@@ -26,6 +29,8 @@ export interface Env {
   VECTOR_PROVIDER?: 'zilliz' | 'vectorize';
   /** Deployment notification is optional; without it the admin must publish manually. */
   DEPLOY_HOOK_URL?: string;
+  /** Neon serverless database URL — console editorial layer on TEST. */
+  NEON_DATABASE_URL?: string;
 }
 
 export function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
@@ -194,11 +199,19 @@ export async function audit(
   detail: unknown,
 ): Promise<void> {
   try {
-    await env.DB.prepare(
-      `INSERT INTO audit_log (actor, action, target, detail) VALUES (?, ?, ?, ?)`,
-    )
-      .bind(actor, action, target, detail == null ? null : JSON.stringify(detail))
-      .run();
+    if (env.NEON_DATABASE_URL) {
+      const sql = neonClient(env.NEON_DATABASE_URL);
+      await sql`
+        INSERT INTO audit_log (actor, action, target, detail)
+        VALUES (${actor}, ${action}, ${target}, ${detail == null ? null : JSON.stringify(detail)})
+      `;
+    } else {
+      await env.DB.prepare(
+        `INSERT INTO audit_log (actor, action, target, detail) VALUES (?, ?, ?, ?)`,
+      )
+        .bind(actor, action, target, detail == null ? null : JSON.stringify(detail))
+        .run();
+    }
   } catch {
     /* ignore */
   }

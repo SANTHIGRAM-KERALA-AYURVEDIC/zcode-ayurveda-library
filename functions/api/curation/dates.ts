@@ -12,14 +12,12 @@
  *
  * Reads are public (the home page and the archive both need them); writes need a
  * signed-in curator or admin. Every change is recorded in audit_log.
+ * Reads/writes Neon on TEST; D1 on Production.
  */
 
 import type { Env } from '../../_shared/json';
-import { audit, can, currentUser, json, preflight } from '../../_shared/json';
+import { audit, can, currentUser, json, preflight, neonClient } from '../../_shared/json';
 
-// Two states describe the site: on a carousel, or in the archive. A third
-// ('main post') was removed because nothing on the site reads it — a status that
-// does not change anything visible is a drawer, not a feature.
 const STATUSES = ['archive', 'featured'];
 const SLOTS = ['monthly', 'editorial', 'explore', 'evidence', 'innovation', 'integration'];
 
@@ -38,6 +36,26 @@ interface DateRow {
 
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
   try {
+    if (env.NEON_DATABASE_URL) {
+      const sql: any = neonClient(env.NEON_DATABASE_URL);
+      const rows = await sql`
+        SELECT zotero_key, post_date, status, slot, note, updated_by, updated_at
+        FROM post_dates ORDER BY updated_at DESC
+      `;
+      return json({
+        configured: true,
+        dates: (rows as DateRow[]).map((r) => ({
+          key: r.zotero_key,
+          postDate: r.post_date || null,
+          status: r.status,
+          slot: r.slot || null,
+          note: r.note || null,
+          updatedBy: r.updated_by || null,
+          updatedAt: r.updated_at || null,
+        })),
+      });
+    }
+
     const rows = await env.DB.prepare(
       `SELECT zotero_key, post_date, status, slot, note, updated_by, updated_at
          FROM post_dates ORDER BY updated_at DESC`,
@@ -56,7 +74,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
       })),
     });
   } catch (err) {
-    // Table absent before migration 006: an empty editorial layer, not an error.
     return json({ configured: false, error: (err as Error).message, dates: [] }, 200);
   }
 };
@@ -71,7 +88,54 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     return json({ error: 'Expected a body of the shape { dates: [...] }.' }, 400);
   }
 
-  const statements = [];
+  if (env.NEON_DATABASE_URL) {
+    const sql = neonClient(env.NEON_DATABASE_URL);
+
+    for (const raw of body.dates) {
+      if (!raw || typeof raw !== 'object') continue;
+      const d = raw as Record<string, unknown>;
+      const key = typeof d.key === 'string' ? d.key.trim() : '';
+      if (!key) continue;
+
+      const status = typeof d.status === 'string' && STATUSES.includes(d.status) ? d.status : 'archive';
+      const postDate = d.postDate == null || d.postDate === ''
+        ? null
+        : (DATE_RE.test(String(d.postDate)) ? String(d.postDate) : null);
+      const slot = status === 'featured' && typeof d.slot === 'string' && SLOTS.includes(d.slot)
+        ? d.slot
+        : null;
+      const note = typeof d.note === 'string' ? d.note.trim().slice(0, 2000) : null;
+
+      await sql`
+        INSERT INTO post_dates (zotero_key, post_date, status, slot, note, updated_by)
+        VALUES (${key}, ${postDate ?? null}, ${status}, ${slot ?? null}, ${note ?? null}, ${session.email})
+        ON CONFLICT(zotero_key) DO UPDATE SET
+          post_date  = excluded.post_date,
+          status     = excluded.status,
+          slot       = excluded.slot,
+          note       = excluded.note,
+          updated_by = excluded.updated_by,
+          updated_at = NOW()
+      `;
+    }
+
+    const remove = Array.isArray(body.remove)
+      ? body.remove.filter((k): k is string => typeof k === 'string' && k.trim().length > 0)
+      : [];
+    for (const key of remove) {
+      await sql`DELETE FROM post_dates WHERE zotero_key = ${key.trim()}`;
+    }
+
+    await audit(env, session.email, 'post_date.save', null, { count: body.dates.length });
+    return json({
+      ok: true,
+      saved: body.dates.length - remove.length,
+      removed: remove.length,
+    });
+  }
+
+  // D1 path
+  const statements: any[] = [];
   for (const raw of body.dates) {
     if (!raw || typeof raw !== 'object') continue;
     const d = raw as Record<string, unknown>;
@@ -82,30 +146,24 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
     const postDate = d.postDate == null || d.postDate === ''
       ? null
       : (DATE_RE.test(String(d.postDate)) ? String(d.postDate) : null);
-    // A slot only means something for a featured record; anything else is noise.
     const slot = status === 'featured' && typeof d.slot === 'string' && SLOTS.includes(d.slot)
       ? d.slot
       : null;
     const note = typeof d.note === 'string' ? d.note.trim().slice(0, 2000) : null;
 
-    statements.push(
-      env.DB.prepare(
-        `INSERT INTO post_dates (zotero_key, post_date, status, slot, note, updated_by)
-              VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT(zotero_key) DO UPDATE SET
-              post_date  = excluded.post_date,
-              status     = excluded.status,
-              slot       = excluded.slot,
-              note       = excluded.note,
-              updated_by = excluded.updated_by,
-              updated_at = datetime('now')`,
-      ).bind(key, postDate, status, slot, note, session.email),
-    );
+    statements.push(env.DB.prepare(
+      `INSERT INTO post_dates (zotero_key, post_date, status, slot, note, updated_by)
+            VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT(zotero_key) DO UPDATE SET
+                  post_date  = excluded.post_date,
+                  status     = excluded.status,
+                  slot       = excluded.slot,
+                  note       = excluded.note,
+                  updated_by = excluded.updated_by,
+                  updated_at = datetime('now')`,
+    ).bind(key, postDate, status, slot, note, session.email));
   }
 
-  // Clearing a record's date is a real operation, not the absence of one: an
-  // editor needs to undo a post date they set by mistake, and an empty `dates`
-  // array alone would leave the old row in place.
   const remove = Array.isArray(body.remove)
     ? body.remove.filter((k): k is string => typeof k === 'string' && k.trim().length > 0)
     : [];
@@ -116,12 +174,16 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   if (!statements.length) return json({ ok: true, saved: 0, removed: 0 });
 
   try {
-    const batch = await env.DB.batch(statements);
+    await env.DB.batch(statements);
     await audit(env, session.email, 'post_date.save', null, { count: statements.length });
-    return json({ ok: true, saved: statements.length - remove.length, removed: remove.length, results: batch });
+    return json({
+      ok: true,
+      saved: statements.length - remove.length,
+      removed: remove.length,
+    });
   } catch (err) {
     return json({ ok: false, error: (err as Error).message }, 500);
   }
 };
 
-export const onRequestOptions: PagesFunction<Env> = () => preflight();
+export const onRequestOptions: PagesFunction<Env> = async () => preflight();

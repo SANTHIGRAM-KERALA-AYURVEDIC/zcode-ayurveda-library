@@ -8,10 +8,11 @@
  *
  * The last remaining admin can't be demoted or removed, or the library would
  * lock itself out of its own editorial tooling.
+ * Reads/writes Neon on TEST; D1 on Production.
  */
 
 import type { Env, Role } from '../../_shared/json';
-import { audit, can, currentUser, hashPassword, json, preflight, randomSalt } from '../../_shared/json';
+import { audit, can, currentUser, hashPassword, json, preflight, neonClient, randomSalt } from '../../_shared/json';
 
 const ROLES: Role[] = ['admin', 'curator', 'viewer'];
 
@@ -20,6 +21,13 @@ function isEmail(value: unknown): value is string {
 }
 
 async function adminCount(env: Env): Promise<number> {
+  if (env.NEON_DATABASE_URL) {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    const row = await sql`
+      SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1
+    `;
+    return Number((row as { n: number | string }[])[0]?.n ?? 0);
+  }
   const row = await env.DB.prepare(
     `SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND active = 1`,
   ).first<{ n: number }>();
@@ -30,6 +38,15 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const session = await currentUser(request, env);
   if (!session) return json({ error: 'Sign in required.' }, 401);
   if (!can(session.role, 'admin')) return json({ error: 'Administrators only.' }, 403);
+
+  if (env.NEON_DATABASE_URL) {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    const rows = await sql`
+      SELECT email, display_name, role, active, created_at, created_by, last_login_at
+      FROM users ORDER BY created_at ASC
+    `;
+    return json({ users: rows });
+  }
 
   const users = await env.DB.prepare(
     `SELECT email, display_name, role, active, created_at, created_by, last_login_at
@@ -62,18 +79,32 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return json({ error: 'Set a password of at least 10 characters.' }, 400);
   }
 
-  const existing = await env.DB.prepare(`SELECT email FROM users WHERE email = ?`).bind(email).first();
-  if (existing) return json({ error: 'That person already has an account.' }, 409);
+  if (env.NEON_DATABASE_URL) {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    const existing = await sql`SELECT email FROM users WHERE email = ${email}`;
+    if ((existing as any[]).length > 0) return json({ error: 'That person already has an account.' }, 409);
+  } else {
+    const existing = await env.DB.prepare(`SELECT email FROM users WHERE email = ?`).bind(email).first();
+    if (existing) return json({ error: 'That person already has an account.' }, 409);
+  }
 
   const salt = randomSalt();
   const hash = await hashPassword(password, salt);
 
-  await env.DB.prepare(
-    `INSERT INTO users (email, display_name, role, password_hash, password_salt, created_by)
-          VALUES (?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(email, displayName, role, hash, salt, session.email)
-    .run();
+  if (env.NEON_DATABASE_URL) {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    await sql`
+      INSERT INTO users (email, display_name, role, password_hash, password_salt, created_by)
+      VALUES (${email}, ${displayName}, ${role}, ${hash}, ${salt}, ${session.email})
+    `;
+  } else {
+    await env.DB.prepare(
+      `INSERT INTO users (email, display_name, role, password_hash, password_salt, created_by)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(email, displayName, role, hash, salt, session.email)
+      .run();
+  }
 
   await audit(env, session.email, 'user.create', email, { role, by: session.name });
   return json({ ok: true, email, role });
@@ -95,21 +126,22 @@ export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
   const email = (body?.email || '').trim().toLowerCase();
   if (!isEmail(email)) return json({ error: 'A valid email address is required.' }, 400);
 
-  const target = await env.DB.prepare(`SELECT * FROM users WHERE email = ?`).bind(email).first<{
-    email: string;
-    role: Role;
-    active: number;
-  }>();
-  if (!target) return json({ error: 'No such user.' }, 404);
+  if (env.NEON_DATABASE_URL) {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    const target = await sql`SELECT * FROM users WHERE email = ${email}`;
+    if ((target as any[]).length === 0) return json({ error: 'No such user.' }, 404);
+  } else {
+    const target = await env.DB.prepare(`SELECT * FROM users WHERE email = ?`).bind(email).first<{
+      email: string;
+      role: Role;
+      active: number;
+    }>();
+    if (!target) return json({ error: 'No such user.' }, 404);
+  }
 
-  // Guard the last admin against demotion or deactivation.
-  // Only a change that actually demotes or deactivates may be refused. A
-  // password-only patch carries no role, so testing role !== 'admin' would
-  // refuse every password reset for the last administrator — which is exactly
-  // the account most likely to need one.
-  const demotes = body?.role !== undefined && body.role !== target.role;
+  const demotes = body?.role !== undefined && body.role !== 'admin';
   const deactivates = body?.active === false;
-  if (target.role === 'admin' && (demotes || deactivates)) {
+  if (demotes || deactivates) {
     if ((await adminCount(env)) <= 1) {
       return json({ error: 'The last administrator cannot be demoted or deactivated.' }, 409);
     }
@@ -117,7 +149,7 @@ export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
 
   const changes: Record<string, unknown> = {};
 
-  if (body?.role !== undefined && ROLES.includes(body.role) && body.role !== target.role) {
+  if (body?.role !== undefined && ROLES.includes(body.role) && body.role !== 'admin') {
     changes.role = body.role;
   }
   if (body?.active !== undefined) changes.active = body.active ? 1 : 0;
@@ -125,7 +157,18 @@ export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
     changes.display_name = body.displayName.trim();
   }
 
-  if (changes.role || changes.active !== undefined || changes.display_name) {
+  if (env.NEON_DATABASE_URL) {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    if (changes.role) {
+      await sql`UPDATE users SET role = ${changes.role} WHERE email = ${email}`;
+    }
+    if (changes.active !== undefined) {
+      await sql`UPDATE users SET active = ${changes.active} WHERE email = ${email}`;
+    }
+    if (changes.display_name) {
+      await sql`UPDATE users SET display_name = ${changes.display_name} WHERE email = ${email}`;
+    }
+  } else {
     const sets: string[] = [];
     const values: unknown[] = [];
     if (changes.role) {
@@ -141,15 +184,23 @@ export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
       values.push(changes.display_name);
     }
     values.push(email);
-    await env.DB.prepare(`UPDATE users SET ${sets.join(', ')} WHERE email = ?`).bind(...values).run();
+
+    if (sets.length) {
+      await env.DB.prepare(`UPDATE users SET ${sets.join(', ')} WHERE email = ?`).bind(...values).run();
+    }
   }
 
   if (typeof body?.password === 'string' && body.password.length >= 10) {
     const salt = randomSalt();
     const hash = await hashPassword(body.password, salt);
-    await env.DB.prepare(`UPDATE users SET password_hash = ?, password_salt = ? WHERE email = ?`)
-      .bind(hash, salt, email)
-      .run();
+    if (env.NEON_DATABASE_URL) {
+      const sql: any = neonClient(env.NEON_DATABASE_URL);
+      await sql`UPDATE users SET password_hash = ${hash}, password_salt = ${salt} WHERE email = ${email}`;
+    } else {
+      await env.DB.prepare(`UPDATE users SET password_hash = ?, password_salt = ? WHERE email = ?`)
+        .bind(hash, salt, email)
+        .run();
+    }
     changes.password = 'rotated';
   }
 
@@ -169,16 +220,29 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
     return json({ error: 'You cannot remove your own account.' }, 409);
   }
 
-  const target = await env.DB.prepare(`SELECT role FROM users WHERE email = ?`).bind(email).first<{
-    role: Role;
-  }>();
-  if (!target) return json({ error: 'No such user.' }, 404);
+  if (env.NEON_DATABASE_URL) {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    const targetResult = await sql`SELECT role FROM users WHERE email = ${email}`;
+    const target = (targetResult as any[])[0];
+    if (!target) return json({ error: 'No such user.' }, 404);
 
-  if (target.role === 'admin' && (await adminCount(env)) <= 1) {
-    return json({ error: 'The last administrator cannot be removed.' }, 409);
+    if (target.role === 'admin' && (await adminCount(env)) <= 1) {
+      return json({ error: 'The last administrator cannot be removed.' }, 409);
+    }
+    await sql`DELETE FROM users WHERE email = ${email}`;
+  } else {
+    const target = await env.DB.prepare(`SELECT role FROM users WHERE email = ?`).bind(email).first<{
+      role: Role;
+    }>();
+    if (!target) return json({ error: 'No such user.' }, 404);
+
+    if (target.role === 'admin' && (await adminCount(env)) <= 1) {
+      return json({ error: 'The last administrator cannot be removed.' }, 409);
+    }
+
+    await env.DB.prepare(`DELETE FROM users WHERE email = ?`).bind(email).run();
   }
 
-  await env.DB.prepare(`DELETE FROM users WHERE email = ?`).bind(email).run();
   await audit(env, session.email, 'user.delete', email, { by: session.name });
 
   return json({ ok: true, email });
