@@ -80,33 +80,41 @@ async function checkZilliz(env: Env): Promise<Record<string, Check>> {
 
 async function checkWorkersAI(env: Env): Promise<Record<string, Check>> {
   if (!env.AI) return { embeddings: { ok: false, value: 'binding absent' } };
-  const out = (await env.AI.run('@cf/baai/bge-small-en-v1.5', { text: ['status probe'] })) as { data?: number[][] };
-  const v = out?.data?.[0];
-  const ok = Array.isArray(v) && v.length === EMBED_DIMENSION;
-  return { embeddings: { ok, value: ok ? `${v!.length}-dim` : 'unexpected width' } };
+  try {
+    const out = (await env.AI.run('@cf/baai/bge-small-en-v1.5', { text: ['status probe'] })) as { data?: number[][] };
+    const v = out?.data?.[0];
+    const ok = Array.isArray(v) && v.length === EMBED_DIMENSION;
+    return { embeddings: { ok, value: ok ? `${v!.length}-dim` : 'unexpected width' } };
+  } catch (err) {
+    return { embeddings: { ok: false, value: `unavailable: ${(err as Error).message}` } };
+  }
 }
 
 async function checkNvidia(env: Env): Promise<Record<string, Check>> {
   if (!env.NVIDIA_API_KEY) return { generation: { ok: false, value: 'secret not set' } };
-  const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.NVIDIA_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'nvidia/nemotron-3-ultra-550b-a55b',
-      messages: [{ role: 'user', content: 'Reply with the single word: ok' }],
-      // Enough budget for the model's answer plus its reasoning pass — 5 returned
-      // an empty content field, which reads as a dead model and is not one. This
-      // check is reachability and latency, not answer quality; /api/ask is where
-      // answer quality is measured.
-      max_tokens: 32,
-      temperature: 0,
-    }),
-  });
-  const body = await res.json().catch(() => ({})) as { choices?: { message?: { content?: string } }[] };
-  const text = (body.choices?.[0]?.message?.content || '').trim();
-  return {
-    generation: { ok: res.ok && text.length > 0, value: res.ok ? (text.slice(0, 14) || 'no content') : `HTTP ${res.status}` },
-  };
+  try {
+    const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${env.NVIDIA_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'nvidia/nemotron-3-ultra-550b-a55b',
+        messages: [{ role: 'user', content: 'Reply with the single word: ok' }],
+        // Enough budget for the model's answer plus its reasoning pass — 5 returned
+        // an empty content field, which reads as a dead model and is not one. This
+        // check is reachability and latency, not answer quality; /api/ask is where
+        // answer quality is measured.
+        max_tokens: 32,
+        temperature: 0,
+      }),
+    });
+    const body = await res.json().catch(() => ({})) as { choices?: { message?: { content?: string } }[] };
+    const text = (body.choices?.[0]?.message?.content || '').trim();
+    return {
+      generation: { ok: res.ok && text.length > 0, value: res.ok ? (text.slice(0, 14) || 'no content') : `HTTP ${res.status}` },
+    };
+  } catch (err) {
+    return { generation: { ok: false, value: `unavailable: ${(err as Error).message}` } };
+  }
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
