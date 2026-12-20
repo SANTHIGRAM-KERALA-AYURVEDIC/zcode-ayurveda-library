@@ -21,19 +21,21 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WORKSPACE = path.resolve(ROOT, '../..');
+const ENV_DIR = path.join(WORKSPACE, 'ENV');
 const read = (p) => (existsSync(p) ? readFileSync(p, 'utf8') : '');
 
 const cred = read(path.join(WORKSPACE, 'Cloudflare.env'));
 const token = cred.match(/cfat_[A-Za-z0-9]+/)?.[0];
-const account = cred.match(/accounts\/([0-9a-f]+)/)?.[1];
-if (!token || !account) {
-  console.error('No Cloudflare token or account id in Cloudflare.env.');
+const account = cred.match(/accounts\/([0-9a-f]+)/)?.[1] || 'a6ccff0a3b9454a9bca8864c20535384';
+if (!token) {
+  console.error('No Cloudflare token in Cloudflare.env.');
   process.exit(1);
 }
 
 const app = read(path.join(ROOT, '.env'));
-const zilliz = read(path.join(WORKSPACE, 'Zlliz-Vector.env'));
-const nvidia = read(path.join(WORKSPACE, 'Nvidia.env'));
+const zilliz = read(path.join(ENV_DIR, 'Zlliz-Vector.env'));
+const nvidia = read(path.join(ENV_DIR, 'Nvidia.env'));
+const zotero = read(path.join(ENV_DIR, 'Zotero.env'));
 
 // Take the last of each: these files are prose with the value on the same line
 // as its label, and a `mkv`-style grep can catch the label's own heading first.
@@ -55,6 +57,13 @@ const secrets = {
   NVIDIA_API_KEY: pick(nvidia, /(nvapi-[A-Za-z0-9_-]{20,})/),
   ZOTERO_API_KEY: pick(app, /ZOTERO_API_KEY\s*=\s*([^\s]+)/),
   ZOTERO_LIBRARY_ID: pick(app, /ZOTERO_LIBRARY_ID\s*=\s*([^\s]+)/),
+  // ASK AI's warm-answer + vector paths read Neon (owner-approved, same as TEST).
+  // ENV/NEON.env holds the raw postgresql:// URL, possibly wrapped across lines.
+  NEON_DATABASE_URL: (() => {
+    const t = read(path.join(ENV_DIR, 'NEON.env'));
+    const i = t.indexOf('postgresql://');
+    return i === -1 ? undefined : t.slice(i).replace(/\s+/g, '');
+  })(),
 };
 
 const missing = Object.entries(secrets).filter(([, v]) => !v).map(([k]) => k);
