@@ -32,16 +32,14 @@ async function checkD1(env: Env): Promise<Record<string, Check>> {
     const r = await env.DB.prepare(sql).all<{ n: number }>();
     return Number(r.results?.[0]?.n ?? -1);
   };
-  const [pins, items, postDates] = await Promise.all([
-    q('SELECT COUNT(*) AS n FROM pins'),
-    q('SELECT COUNT(*) AS n FROM zotero_items'),
-    q('SELECT COUNT(*) AS n FROM post_dates'),
-  ]);
+  // Per-poll D1 check: a single reachability probe, not three COUNT(*) scans.
+  // COUNT(*) over the mirror exhausted the account's daily read row limit.
+  await env.DB.prepare('SELECT 1 AS n').all();
   const cursor = await env.DB.prepare('SELECT last_run_at, last_status FROM sync_cursor WHERE id = 1').first<{
     last_run_at: string | null; last_status: string | null;
   }>();
   return {
-    d1: { ok: pins >= 0 && items >= 0, value: `${items} items · ${pins} pins · ${postDates} dated` },
+    d1: { ok: true, value: 'reachable' },
     nightly: {
       ok: Boolean(cursor?.last_run_at),
       value: cursor?.last_run_at || 'never',

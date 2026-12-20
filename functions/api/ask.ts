@@ -24,8 +24,7 @@ import type { Env } from '../_shared/json';
 import { embed } from '../_shared/embed';
 import { json, preflight } from '../_shared/json';
 import { vectorStore, isValidZoteroKey } from '../_shared/vector';
-import { completeEx, extractJson, isReasoningTurn } from '../_shared/llm';
-import { consume, identityFor, RateLimited } from '../_shared/rate-limit';
+import { completeEx, completeWithNvidia, extractJson, isReasoningTurn } from '../_shared/llm';
 import { MAX_QUESTION_CHARS, UNTRUSTED_RULE, screenPromptText, untrusted } from '../_shared/prompt-guard';
 
 const RETRIEVE_TOP_K = 6;
@@ -273,15 +272,7 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
   // is unavailable the reader still gets their answer, and the only thing lost
   // is a count. The daily rows_written limit being exhausted (my own doing, with
   // two full test-D1 reseeds) is exactly the case that took the site down.
-  try {
-    await consume(env, 'ask', identityFor(request));
-  } catch (err) {
-    if (err instanceof RateLimited) {
-      return json({ ok: false, error: err.message, retryAfter: err.retryAfterSeconds }, 429);
-    }
-    console.warn('rate-limit check failed, serving anyway:', (err as Error).message);
-  }
-
+  
   try {
     // The clicked record, when a card's ASK AI button sent its key. Validated
     // here so the store's filter expression can never be handed a breakout.
@@ -365,12 +356,9 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
     messages.push({ role: 'user', content: buildUserPrompt(question, records) });
 
     try {
-      const result = await completeEx(
-        {
-          apiKey: env.NVIDIA_API_KEY,
-          messages,
-          maxTokens: ANSWER_MAX_TOKENS,
-        },
+      const result = await completeWithNvidia(
+        env.NVIDIA_API_KEY,
+        messages,
         // What counts as "the answer" for THIS prompt: prose with citations, OR a
         // claims object. Either is served. A reply that is neither — the model's
         // own reasoning, which opens "The user is asking about…" and, in the
@@ -380,6 +368,7 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
         // contained the marker. `isReasoningTurn` tests the phrasing and the
         // absence of an answer object, which the reasoning never has.
         (t) => Boolean(String(t).trim()) && !isReasoningTurn(t),
+        ANSWER_MAX_TOKENS,
       );
       let raw = result.text;
       let usedFallback = false;

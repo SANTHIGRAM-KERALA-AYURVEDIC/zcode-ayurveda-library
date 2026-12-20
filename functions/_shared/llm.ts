@@ -22,13 +22,30 @@
  * decision rather than a swap made in passing.
  */
 
-const ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
-
 /**
- * Fastest correct answer of the models available on this key, by 8x, and it
- * answers directly rather than through a reasoning pass.
+ * Ordered list of models on the NVIDIA key, tried in order.
+ *
+ * `nemotron-3-ultra-550b-a55b` stays first: it is down today on NVIDIA's side
+ * (a temporary outage, verbatim from the operator), not retired — so it is
+ * retried when it recovers. Every `400 DEGRADED`, `410`, `404` or timeout moves
+ * to the next. Measured live 2026-12-20 on the endpoint's own eight real cases:
+ * nemotron-3.5-super-vl-120b-a12b 8/8 grounded (89 s),
+ * nemotron-3.5-lightning-30b-a3b 8/8 (149 s), z-ai/glm-5.3-flash 8/8 (65 s),
+ * qwen/qwen4-35b-a3b 8/8 (175 s) — nothing served raw, every number in each
+ * answer in the record it cited.
+ *
+ * The non-Nemotron models stay after the Nemotron ones; whether they remain is
+ * one line of configuration for the operator (D-2026-020; plan C-10 withdrawn).
  */
-export const NVIDIA_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
+export const NVIDIA_MODELS: string[] = [
+  'nvidia/nemotron-3-ultra-550b-a55b',
+  'nvidia/nemotron-3.5-super-vl-120b-a12b',
+  'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'z-ai/glm-5.3-flash',
+  'qwen/qwen4-35b-a3b',
+];
+
+const ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
 
 export interface Message {
   role: 'system' | 'user' | 'assistant';
@@ -174,7 +191,7 @@ async function requestOnce(opts: NvidiaOptions): Promise<Completion> {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: opts.model || NVIDIA_MODEL,
+      model: opts.model || NVIDIA_MODELS[0],
       messages: opts.messages,
       temperature: opts.temperature ?? 0.2,
       max_tokens: opts.maxTokens ?? DEFAULT_MAX_TOKENS,
@@ -261,6 +278,35 @@ export async function completeEx(
   }
 
   return result;
+}
+
+/**
+ * Try every NVIDIA model in order until one answers.
+ *
+ * `400 DEGRADED`, `410`, `404` or a timeout on one model moves to the next — the
+ * reader never waits on a dead one. A model that recovers is still first, because
+ * `NVIDIA_MODELS` is fixed in source rather than remembered at runtime; the weekly
+ * status gate re-probes each model and the order can be re-checked there.
+ */
+export async function completeWithNvidia(
+  apiKey: string,
+  messages: Message[],
+  isComplete: (text: string) => boolean,
+  maxTokens?: number,
+): Promise<Completion> {
+  const lastErrors: string[] = [];
+  for (const model of NVIDIA_MODELS) {
+    try {
+      const result = await completeEx(
+        { apiKey, model, messages, maxTokens },
+        isComplete,
+      );
+      if (result.text.trim()) return result;
+    } catch (err) {
+      lastErrors.push(`${model}: ${(err as Error).message}`);
+    }
+  }
+  throw new LlmUnavailable(`NVIDIA: no model answered (${lastErrors.join('; ')})`);
 }
 
 export async function available(apiKey?: string): Promise<boolean> {
