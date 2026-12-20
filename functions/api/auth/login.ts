@@ -37,6 +37,7 @@ async function recordFailure(env: Env, email: string, count: number) {
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+  try {
   const body = (await request.json().catch(() => null)) as LoginBody | null;
   const email = (body?.email || '').trim().toLowerCase();
   const password = body?.password || '';
@@ -112,6 +113,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     token: await signToken(env, session),
     user: { email: session.email, name: session.name, role: session.role },
   });
+  } catch (err) {
+    console.error('Login error:', err);
+    return json({ error: `Login error: ${(err as Error).message}` }, 500);
+  }
 };
 
 export const onRequestOptions: PagesFunction<Env> = async () => preflight();

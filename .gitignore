@@ -32,3 +32,7 @@ zs-secrets.tmp
 # and every throwaway probe written during a session. None of it is source, and
 # a `git add .` that swept it in would put a 70 MB blob in history permanently.
 .local-trial/
+
+# A throwaway helper from the secrets-restore work holds key material copied from
+# ENV/. The repository is public; it must never be staged, so it is ignored by name.
+/set-secrets.sh
