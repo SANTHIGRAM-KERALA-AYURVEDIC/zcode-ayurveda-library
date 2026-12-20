@@ -24,11 +24,14 @@ export const METRIC = 'cosine' as const;
 /** The Vectorize binding caps topK at 20 per query; Zilliz has no such limit. */
 export const MAX_TOP_K_VECTORIZE = 20;
 
+import { neonClient } from './neon';
+
 export interface VectorRecord {
   /** The Zotero key — the stable id everything else joins on. */
   id: string;
   values: number[];
   metadata: Record<string, unknown>;
+  model?: string;
 }
 
 export interface VectorMatch {
@@ -38,7 +41,7 @@ export interface VectorMatch {
 }
 
 export interface VectorStore {
-  readonly provider: 'zilliz' | 'vectorize';
+  readonly provider: 'zilliz' | 'vectorize' | 'neon';
   /** Highest topK a single query may request. */
   readonly maxTopK: number;
   /** Most keys one getByKey call may fetch — Vectorize caps it at 20. */
@@ -218,12 +221,77 @@ function vectorizeStore(env: { VECTOR_INDEX?: VectorizeIndex }): VectorStore {
 }
 
 /**
- * Pick the store. Zilliz when configured, Vectorize otherwise — so a deployment
- * fails over by removing the Zilliz vars rather than by redeploying code.
+ * Neon vector store — pgvector with vector(384) columns.
+ *
+ * Cosine similarity via the <=> operator; pgvector stores distance = 1 - similarity,
+ * so scores are inverted to match the 0-1 similarity range other stores return.
+ */
+function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
+  if (!env.NEON_DATABASE_URL) throw new VectorStoreUnavailable('NEON_DATABASE_URL is not set.');
+  const neonUrl = env.NEON_DATABASE_URL;
+  const sql: any = neonClient(neonUrl);
+
+  return {
+    provider: 'neon',
+    maxTopK: 1000,
+    maxByIds: 1000,
+    async upsert(records: VectorRecord[]): Promise<void> {
+      for (let i = 0; i < records.length; i += 100) {
+        const batch = records.slice(i, i + 100);
+        for (const r of batch) {
+          await sql`
+            INSERT INTO record_vectors (zotero_key, embedding, model, updated_at)
+            VALUES (${r.id}, ${r.values}::vector(384), ${r.model ?? 'bge-small-en-v1.5'}, NOW())
+            ON CONFLICT (zotero_key) DO UPDATE SET
+              embedding = excluded.embedding,
+              model = excluded.model,
+              updated_at = NOW()
+          `;
+        }
+      }
+    },
+    async query(vector: number[], topK: number): Promise<VectorMatch[]> {
+      const vecStr = `[${vector.map((v) => Number(v.toFixed(6))).join(',')}]`;
+      const result: any = await sql`
+        SELECT zotero_key, 1 - (embedding <=> ${vecStr}::vector(384)) as score
+        FROM record_vectors
+        ORDER BY embedding <=> ${vecStr}::vector(384)
+        LIMIT ${topK}
+      `;
+      const rows: any[] = result as any[];
+      return rows.map((r) => ({
+        id: r.zotero_key,
+        score: typeof r.score === 'number' ? r.score : Number(r.score),
+        metadata: {},
+      }));
+    },
+    async getByKey(keys: string[]): Promise<VectorMatch[]> {
+      const safe = keys.filter(isValidZoteroKey);
+      if (!safe.length) return [];
+      const results: VectorMatch[] = [];
+      for (const key of safe) {
+        const rows: any[] = await sql`
+          SELECT zotero_key, 1 as score
+          FROM record_vectors
+          WHERE zotero_key = ${key}
+        `;
+        if (rows.length > 0) {
+          results.push({ id: rows[0].zotero_key, score: 1, metadata: {} });
+        }
+      }
+      return results;
+    },
+  };
+}
+
+/**
+ * Pick the store. Neon when configured, Zilliz when configured, Vectorize otherwise —
+ * so a deployment fails over by removing the env vars rather than by redeploying code.
  */
 export function vectorStore(
-  env: ZillizEnv & { VECTOR_INDEX?: VectorizeIndex; VECTOR_PROVIDER?: string },
+  env: ZillizEnv & { VECTOR_INDEX?: VectorizeIndex; VECTOR_PROVIDER?: string; NEON_DATABASE_URL?: string },
 ): VectorStore {
+  if (env.NEON_DATABASE_URL) return neonVectorStore(env);
   const wantsZilliz =
     env.VECTOR_PROVIDER === 'zilliz' || (env.VECTOR_PROVIDER === undefined && Boolean(env.ZILLIZ_API_KEY));
   if (wantsZilliz) return zillizStore(env);
