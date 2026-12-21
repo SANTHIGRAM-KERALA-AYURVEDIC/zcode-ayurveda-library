@@ -1,20 +1,20 @@
 /**
- * Merge promoted records from D1 into the mirror the archive is built from.
+ * Merge promoted records from Neon into the mirror the archive is built from.
  *
  *   node scripts/pull-promoted.mjs [--dry-run]
  *
  * Why this exists: the archive pages read src/content/items/all-items.json, which
  * `npm run sync:zotero` writes fresh from the four theme collections in Zotero. A
  * record a curator promoted was in Zotero *outside* those collections, so the sync
- * never fetches it — and a record that exists in D1 but not in the mirror is
+ * never fetches it — and a record that exists in Neon but not in the mirror is
  * invisible to every archive page, the home carousel, and the site-wide search
  * index all at once. That is the promotion half-finished, which is worse than not
  * promoting at all.
  *
- * This is the last step of promotion: read the records D1 holds that the mirror
+ * This is the last step of promotion: read the records Neon holds that the mirror
  * does not, and add them in the mirror's own shape. Idempotent — a re-run after a
  * crash must not duplicate anything, and this runs on every build. Read-only
- * towards D1; it never writes back.
+ * towards Neon; it never writes back.
  *
  * The mirror's shape is its own, and it is not Zotero's: rows carry `zoteroKey`,
  * `metadata.{authors, publication, year, publicationDate, doi, url}` and
@@ -24,39 +24,13 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { neon } from '@neondatabase/serverless';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DRY = process.argv.includes('--dry-run');
 const MIRROR = path.join(ROOT, 'src', 'content', 'items', 'all-items.json');
-
-// The workspace's Cloudflare credentials — the same file scripts/backfill-zotero-mirror.mjs reads.
-const credText = readFileSync(path.resolve(ROOT, '../../Cloudflare.env'), 'utf8');
-const token = /cfat_[A-Za-z0-9]+/.exec(credText)?.[0];
-const account = /accounts\/([0-9a-f]+)/.exec(credText)?.[1];
-const databaseId = /database_id\s*=\s*"([^"]+)"/.exec(
-  readFileSync(path.join(ROOT, 'wrangler.toml'), 'utf8'),
-)?.[1];
-
-if (!token || !account || !databaseId) {
-  console.error('No Cloudflare token, account or D1 id — cannot read the promoted records.');
-  process.exit(1);
-}
-
-async function d1(sql) {
-  const res = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${databaseId}/query`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sql }),
-    },
-  );
-  const payload = await res.json();
-  if (!payload.success) throw new Error(JSON.stringify(payload.errors));
-  return payload.result?.[0]?.results || [];
-}
 
 const yearOf = (y) => (Number.isFinite(y) && y > 1000 ? y : null);
 
@@ -65,12 +39,19 @@ async function main() {
   if (!Array.isArray(mirror)) throw new Error(`${MIRROR} is not an array of records.`);
   const have = new Set(mirror.map((m) => String(m.zoteroKey || m.id || '')));
 
+  if (!process.env.NEON_DATABASE_URL) {
+    console.error('NEON_DATABASE_URL not set — cannot read promoted records from Neon.');
+    process.exit(1);
+  }
+
+  const sql = neon(process.env.NEON_DATABASE_URL);
+
   // Only records the mirror does not already carry: a re-run after a crash must
   // not duplicate anything, and this runs on every build.
-  const rows = await d1(
-    `SELECT zotero_key, title, authors, year, publication, tags, pillar, doi, url, abstract
-       FROM zotero_items`,
-  );
+  const rows = await sql`
+    SELECT zotero_key, title, authors, year, publication, tags, pillar, doi, url, abstract
+      FROM records
+  `;
 
   const added = rows
     .filter((r) => r.zotero_key && !have.has(r.zotero_key))
@@ -85,7 +66,7 @@ async function main() {
         title: r.title || 'Untitled record',
         abstract: r.abstract || '',
         content: '',
-        // The shape src/data/archive.ts and build-search-index.js both read.
+        // The shape src/data/archive.ts and the search-index builder both read.
         metadata: {
           authors: String(r.authors || '')
             .split(', ')
@@ -110,7 +91,7 @@ async function main() {
     });
 
   if (!added.length) {
-    console.log(`No promoted records to add — all ${rows.length} D1 row(s) are in the mirror.`);
+    console.log(`No promoted records to add — all ${rows.length} Neon row(s) are in the mirror.`);
     return;
   }
 

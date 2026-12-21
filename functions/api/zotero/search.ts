@@ -15,7 +15,6 @@
 
 import type { Env } from '../../_shared/json';
 import { currentUser, json, preflight } from '../../_shared/json';
-import { consume, identityFor, RateLimited } from '../../_shared/rate-limit';
 
 const ZOTERO_BASE = 'https://api.zotero.org';
 const MAX_LIMIT = 25;
@@ -45,16 +44,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const session = await currentUser(request, env);
   if (!session) return json({ error: 'Sign-in required.' }, 401);
 
-  // Searching the whole group library is an upstream call on every request, so
-  // it is the route that needs a ceiling even though it stores nothing.
-  try {
-    await consume(env, 'zoteroSearch', identityFor(request, session.email));
-  } catch (err) {
-    if (err instanceof RateLimited) {
-      return json({ error: err.message, retryAfter: err.retryAfterSeconds }, 429);
-    }
-    throw err;
-  }
 
   const url = new URL(request.url);
   const query = (url.searchParams.get('q') || '').trim().slice(0, 200);

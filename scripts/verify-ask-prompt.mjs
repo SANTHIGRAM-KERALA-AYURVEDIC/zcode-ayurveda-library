@@ -33,7 +33,7 @@
  * from the live site.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,7 +42,19 @@ import { nvidiaKey } from './lib/nvidia-embed.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MODEL = 'all-minilm';
-const GEN_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b';
+// Which model answers. The default is the endpoint's primary model; `--model <id>`
+// runs a fallback against the same eight cases, so the order of the fallback list
+// is measured by this verifier rather than by a one-question probe.
+const ARGV = process.argv.slice(2);
+const GEN_MODEL = ARGV.includes('--model') ? ARGV[ARGV.indexOf('--model') + 1] : 'nvidia/nemotron-3-ultra-550b-a55b';
+
+// `--save <path>` also writes each case — the records the model was given and the
+// answer the endpoint would serve — so a check this verifier does not make (are
+// the answer's numbers in those records?) runs on exactly what was served,
+// without a second script rebuilding the cases differently.
+const SAVE = ARGV.includes('--save') ? ARGV[ARGV.indexOf('--save') + 1] : null;
+const served = [];
+const recordGiven = (r) => ({ key: r.key, title: r.title, year: r.year, abstract: String(r.abstract || '').slice(0, 2500) });
 
 /** The six the quality gate rejected. */
 const FAILED = ['9JJFRU95', 'BIXGKBNM', 'RY3T6BNX', '5TTJTAYE', 'UDW3SRUV', 'QNEXV5J4'];
@@ -248,6 +260,7 @@ function runParserChecks() {
   }
 }
 runParserChecks();
+console.log(`\n  model: ${GEN_MODEL}`);
 
 /**
  * The neighbours the endpoint would retrieve, derived without a query embedding.
@@ -306,6 +319,7 @@ async function runCase(key, question, label) {
   const records = [doc, ...neighboursOf(key)];
 
   const out = await askEndpoint(question, records);
+  if (SAVE) served.push({ label, question, answer: out.answer, prose: !!out.prose, refused: out.refused, records: records.map(recordGiven) });
   // THE CHECK THAT WAS MISSING. An answer that is not the model's own answer is
   // still an answer: a sentence saying the generation did not complete. What must
   // never appear is the raw reply — braces, "claims", or the model's reasoning.
@@ -345,6 +359,7 @@ for (const c of REPORTED) {
     // keyword overlap — a proxy, and labelled as one below.
     const top = nearestRecords(question);
     const out = await askEndpoint(question, top);
+    if (SAVE) served.push({ label: `operator-reported: ${question.slice(0, 58)}`, question, answer: out.answer, prose: !!out.prose, refused: out.refused, records: top.map(recordGiven) });
     const looksRaw = /^\s*\{/.test(out.answer) || /"claims"\s*:/.test(out.answer) || isReasoningTurn(out.answer);
     const cites = /\[\d+\]/.test(out.answer);
     const ok = !out.refused && (out.claims.length > 0 || (out.prose && cites)) && !looksRaw;
@@ -370,4 +385,5 @@ console.log(leakedRaw > 0
   : grounded === total
     ? '  Every case holds, in the shape the prompt asks for, with no raw text served.'
     : '  No raw text was served. Not every case grounded — check the cases above.');
+if (SAVE) writeFileSync(SAVE, JSON.stringify({ model: GEN_MODEL, savedAt: new Date().toISOString(), served }, null, 1));
 process.exit(leakedRaw > 0 ? 1 : 0);
