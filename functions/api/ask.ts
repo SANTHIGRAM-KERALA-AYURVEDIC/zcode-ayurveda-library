@@ -145,7 +145,9 @@ If the records do not answer the question, say so plainly and name what is missi
 Quote no more than a short phrase from any record, and attribute it.
 Sanskrit and classical terms: give the Sanskrit or Anglicised form the records use, and the plain-language reading only where a record supports it.
 Do not give medical advice. This is a research tool, and a reader's clinical decisions belong with a practitioner.
-Be brief: a short paragraph, or a few bullets, not an essay.` + UNTRUSTED_RULE;
+Be brief: a short paragraph, or a few bullets, not an essay.` + UNTRUSTED_RULE + `
+
+Start each answer with the study metadata of each record it comes from: where published, journal, year. Then give the answer. Then list the neighbouring records that are close to that answer.`;
 
 /** One checked claim, after the span has been verified against the record it cites. */
 interface CheckedClaim {
