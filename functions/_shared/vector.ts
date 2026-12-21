@@ -263,8 +263,11 @@ function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
     async query(vector: number[], topK: number): Promise<VectorMatch[]> {
       const vecStr = `[${vector.map((v) => Number(v.toFixed(6))).join(',')}]`;
       const result: any = await sql`
-        SELECT zotero_key, 1 - (embedding <=> ${vecStr}::vector(384)) as score
-        FROM record_vectors
+        SELECT rv.zotero_key,
+               1 - (embedding <=> ${vecStr}::vector(384)) as score,
+             r.title, r.authors, r.journal, r.year, r.abstract
+        FROM record_vectors rv
+        JOIN records r ON r.zotero_key = rv.zotero_key
         ORDER BY embedding <=> ${vecStr}::vector(384)
         LIMIT ${topK}
       `;
@@ -272,7 +275,14 @@ function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
       return rows.map((r) => ({
         id: r.zotero_key,
         score: typeof r.score === 'number' ? r.score : Number(r.score),
-        metadata: {},
+        metadata: {
+          t: r.title,
+          a: r.authors,
+          y: r.year,
+          j: r.journal,
+          abstract: r.abstract,
+          b: r.abstract,
+        },
       }));
     },
     async getByKey(keys: string[]): Promise<VectorMatch[]> {
@@ -281,12 +291,26 @@ function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
       const results: VectorMatch[] = [];
       for (const key of safe) {
         const rows: any[] = await sql`
-          SELECT zotero_key, 1 as score
-          FROM record_vectors
-          WHERE zotero_key = ${key}
+          SELECT rv.zotero_key, 1 as score,
+                 r.title, r.authors, r.journal, r.year, r.abstract
+          FROM record_vectors rv
+          JOIN records r ON r.zotero_key = rv.zotero_key
+          WHERE rv.zotero_key = ${key}
         `;
         if (rows.length > 0) {
-          results.push({ id: rows[0].zotero_key, score: 1, metadata: {} });
+          const r = rows[0];
+          results.push({
+            id: r.zotero_key,
+            score: 1,
+            metadata: {
+              t: r.title,
+              a: r.authors,
+              y: r.year,
+              j: r.journal,
+              abstract: r.abstract,
+              b: r.abstract,
+            },
+          });
         }
       }
       return results;
