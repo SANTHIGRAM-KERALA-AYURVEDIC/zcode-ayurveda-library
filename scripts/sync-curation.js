@@ -1,19 +1,25 @@
 /**
- * Pull curation pins from Cloudflare D1 into src/data/pins.json at build time.
+ * Pull curation pins from Neon into src/data/pins.json at build time.
+ *
+ *   node scripts/sync-curation.js
  *
  * The database is the source of truth for editorial pins; the static build bakes
  * the current state in so the home page renders without a round trip. The client
  * then asks /api/curation/load for anything newer, which is how an edit becomes
  * visible without a rebuild.
  *
- * If Cloudflare is not configured (a local build without credentials) the
- * committed pins.json is used unchanged, so the build never breaks.
+ * Reads from Neon on TEST (via NEON_DATABASE_URL), falling back to Cloudflare D1
+ * on Production.
+ *
+ * If neither is configured (a local build without credentials) the committed
+ * pins.json is used unchanged, so the build never breaks.
  */
 
 import fs from 'fs/promises';
 import { readFileSync } from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { neon } from '@neondatabase/serverless';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -41,6 +47,18 @@ async function loadDotEnv() {
   }
 }
 
+async function neonCredentials() {
+  const url = process.env.NEON_DATABASE_URL;
+  if (!url) return null;
+  return { url };
+}
+
+async function neonQuery(sql) {
+  const sqlClient = neon(process.env.NEON_DATABASE_URL);
+  const result = await sqlClient(sql);
+  return result;
+}
+
 async function cloudflareCredentials() {
   // Cloudflare.env sits one level above the project; fall back to environment.
   const candidates = [
@@ -51,7 +69,7 @@ async function cloudflareCredentials() {
 
   for (const file of candidates) {
     try {
-      const text = await fs.readFile(file, 'utf8');
+      const text = await fs.readFile(file, 'utf-8');
       const token = /cfat_[A-Za-z0-9]+/.exec(text)?.[0];
       const account = /accounts\/([0-9a-f]+)/.exec(text)?.[1];
       if (token && account) return { token, account };
@@ -91,6 +109,49 @@ function databaseId() {
 
 async function main() {
   await loadDotEnv();
+
+  // Prefer Neon on TEST; fall back to Cloudflare D1 on Production.
+  const neonUrl = process.env.NEON_DATABASE_URL;
+  if (neonUrl) {
+    try {
+      const rows = await neonQuery(`
+        SELECT zotero_key, headline, impact, pillar, note, source_category,
+               added_by, added_at, updated_at
+          FROM pins ORDER BY updated_at DESC
+      `);
+
+      const collections = await neonQuery(`
+        SELECT c.id, c.title, c.description, c.visibility
+          FROM collections c ORDER BY c.updated_at DESC
+      `);
+
+      const items = (rows || []).map((r) => ({
+        key: r.zotero_key,
+        headline: r.headline || undefined,
+        impact: r.impact || undefined,
+        pillar: r.pillar || undefined,
+        note: r.note || undefined,
+        sourceCategory: r.source_category || undefined,
+        addedBy: r.added_by || undefined,
+        addedAt: r.added_at || undefined,
+        updatedAt: r.updated_at || undefined,
+      }));
+
+      const payload = {
+        version: 2,
+        updatedAt: new Date().toISOString(),
+        carousel: items.slice(0, HIGHLIGHTS + PICKS),
+        collections: collections || [],
+        pins: items,
+      };
+
+      await fs.writeFile(PINS, JSON.stringify(payload, null, 2) + '\n');
+      console.log(`Pulled ${items.length} pin(s) from Neon into pins.json`);
+      return;
+    } catch (err) {
+      console.warn(`WARNING: could not read Neon (${err.message}) — falling back to Cloudflare D1`);
+    }
+  }
 
   const cf = await cloudflareCredentials();
   const dbId = databaseId();

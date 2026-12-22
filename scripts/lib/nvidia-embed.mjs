@@ -12,33 +12,25 @@
  * working ollama harness is not disturbed by a second provider being trialled —
  * a trial that breaks the working comparison is not a trial.
  *
- * The key is read from ../../Nvidia.env and never printed.
+ * The key is read through scripts/credentials.mjs and never printed.
  */
 
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-/**
- * The PROJECT root, one level above this file's directory (scripts/lib → scripts
- * → project). The credential files live one level above THAT, at the workspace
- * root — D:/Kimi/Zcode-SSG-library/Nvidia.env, NOT in the project. Getting this
- * wrong costs a full run, and it is the same root confusion that repeatedly
- * derailed this session: the workspace root is where credentials live, the
- * project root is where the deployable repo lives, and they are not the same
- * directory.
- */
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { credMatch } from '../credentials.mjs';
 
 export const NVIDIA_MODELS = {
   'nemotron-3.5-embed-1b': { dim: 2048 },
   'nemotron-3.5-embed-8b': { dim: 4096 },
 };
 
+/**
+ * The key, through the one lookup that knows where credential files live
+ * (scripts/credentials.mjs: ENV/ first, the workspace root second). Until
+ * 2026-12-20 this read `../../Nvidia.env` directly, and every script calling it
+ * failed with ENOENT once the files moved into ENV/.
+ */
 export function nvidiaKey() {
-  const raw = readFileSync(path.resolve(ROOT, '../../Nvidia.env'), 'utf8');
-  const key = raw.match(/nvapi-[A-Za-z0-9_-]+/)?.[0];
-  if (!key) throw new Error('No nvapi- key at ../../Nvidia.env (the workspace root)');
+  const key = credMatch('Nvidia.env', /nvapi-[A-Za-z0-9_-]+/);
+  if (!key) throw new Error('No nvapi- key in Nvidia.env (ENV/ or the workspace root)');
   return key;
 }
 

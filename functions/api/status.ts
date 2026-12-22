@@ -10,7 +10,7 @@
  *   R2          the keyword index object, and its size
  *   Zilliz      collection statistics, and its entity count
  *   Workers AI  embeds a probe string and checks the width
- *   NVIDIA      a one-token generation
+ *   NVIDIA      a short generation through the production failover chain
  *   Zotero      whether the nightly worker recorded a run
  *
  * Every check is independent: one failure does not abort the rest, because a board
@@ -24,6 +24,7 @@
 import type { Env } from '../_shared/json';
 import { can, currentUser, json, preflight } from '../_shared/json';
 import { EMBED_DIMENSION } from '../_shared/embed';
+import { complete, LlmUnavailable, NVIDIA_MODELS } from '../_shared/llm';
 
 type Check = { ok: boolean; value?: string; detail?: string; ms?: number };
 
@@ -92,29 +93,49 @@ async function checkWorkersAI(env: Env): Promise<Record<string, Check>> {
 
 async function checkNvidia(env: Env): Promise<Record<string, Check>> {
   if (!env.NVIDIA_API_KEY) return { generation: { ok: false, value: 'secret not set' } };
-  try {
-    const res = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${env.NVIDIA_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'nvidia/nemotron-3-ultra-550b-a55b',
+  // The board probes the same failover chain production uses (NVIDIA_MODELS in
+  // ../_shared/llm) instead of one pinned model. Probing only the head model read
+  // the board as broken while /api/ask was serving from the fallbacks:
+  // nemotron-3-ultra-550b has been 400 DEGRADED upstream since 2026-12-20
+  // (re-probed 2026-12-21, still degraded), and every other model in the chain
+  // answered 200 that same day. The value names the model that served, so the
+  // history shows which one is carrying generation while the head is down.
+  const errors: string[] = [];
+  for (const model of NVIDIA_MODELS) {
+    const t0 = Date.now();
+    try {
+      const text = (await complete({
+        apiKey: env.NVIDIA_API_KEY,
+        model,
         messages: [{ role: 'user', content: 'Reply with the single word: ok' }],
         // Enough budget for the model's answer plus its reasoning pass — 5 returned
         // an empty content field, which reads as a dead model and is not one. This
         // check is reachability and latency, not answer quality; /api/ask is where
-        // answer quality is measured.
-        max_tokens: 32,
+        // answer quality is measured. glm-5.3-flash still returns a null content
+        // on this probe (2026-12-21), so an empty reply moves to the next model.
+        maxTokens: 32,
         temperature: 0,
-      }),
-    });
-    const body = await res.json().catch(() => ({})) as { choices?: { message?: { content?: string } }[] };
-    const text = (body.choices?.[0]?.message?.content || '').trim();
-    return {
-      generation: { ok: res.ok && text.length > 0, value: res.ok ? (text.slice(0, 14) || 'no content') : `HTTP ${res.status}` },
-    };
-  } catch (err) {
-    return { generation: { ok: false, value: `unavailable: ${(err as Error).message}` } };
+        timeoutMs: 20_000,
+      })).trim();
+      if (text) {
+        return { generation: { ok: true, value: `${model.split('/').pop()} · ${Date.now() - t0}ms` } };
+      }
+      errors.push(`${model}: empty content`);
+    } catch (err) {
+      errors.push(`${model}: ${(err as Error).message}`);
+      // A thrown LlmUnavailable carries an HTTP status for THIS model, so the
+      // next one is worth trying. Anything else (network error, abort) would
+      // fail identically for every model on the same endpoint — stop here.
+      if (!(err instanceof LlmUnavailable)) break;
+    }
   }
+  return {
+    generation: {
+      ok: false,
+      value: (errors[0] || 'no model answered').slice(0, 60),
+      detail: errors.join(' | ').slice(0, 200) || undefined,
+    },
+  };
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {

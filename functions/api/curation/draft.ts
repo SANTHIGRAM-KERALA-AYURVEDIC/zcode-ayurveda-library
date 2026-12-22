@@ -17,7 +17,6 @@ import { can, currentUser, json, preflight } from '../../_shared/json';
 import { embed } from '../../_shared/embed';
 import { vectorStore } from '../../_shared/vector';
 import { complete } from '../../_shared/llm';
-import { consume, identityFor, RateLimited } from '../../_shared/rate-limit';
 import { MAX_RECORD_CHARS, UNTRUSTED_RULE, screenPromptText, stripControlChars, untrusted } from '../../_shared/prompt-guard';
 
 const MAX_ABSTRACT_CHARS = 4000;
@@ -44,15 +43,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return json({ error: 'Drafting is not configured on this deployment.' }, 503);
   }
 
-  try {
-    await consume(env, 'draft', identityFor(request, session.email));
-  } catch (err) {
-    if (err instanceof RateLimited) {
-      return json({ error: err.message, retryAfter: err.retryAfterSeconds }, 429);
-    }
-    throw err;
-  }
-  if (!env.ZILLIZ_API_KEY && !env.VECTOR_INDEX) {
+    if (!env.ZILLIZ_API_KEY && !env.VECTOR_INDEX) {
     return json({ error: 'Retrieval is not configured on this deployment.' }, 503);
   }
 
