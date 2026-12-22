@@ -1,4 +1,6 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { ARTICLES, PILLARS, byPillar, type PillarKey } from '../data/articles';
 import { curation, pinsByKey } from '../data/pins';
@@ -9,6 +11,56 @@ import AskPanel from '../components/AskPanel.astro';
 import LivePicks from '../components/LivePicks.astro';
 
 const pillarKeys: PillarKey[] = ['explore', 'evidence', 'innovation', 'integration'];
+
+interface LibraryRecord {
+  i: string;
+  t?: string;
+  p?: string | null;
+  d?: string;
+  u?: string;
+  y?: number | null;
+  j?: string;
+  b?: string;
+}
+
+/**
+ * Pins are keyed to library records, but ARTICLES is a hand-curated 23-entry
+ * list. Load the full library so a pinned record without an ARTICLES entry can
+ * still render a card (title, link, pillar) instead of being dropped.
+ * Uses the full-library lean source when built, else the synced items.
+ */
+function loadLibraryRecords(): Map<string, LibraryRecord> {
+  const dir = path.join(process.cwd(), 'src', 'content', 'items');
+  const out = new Map<string, LibraryRecord>();
+  // Synced items first (they include records the snapshot may not list as
+  // top-level, e.g. an attachment-backed pin), then the full library overlays.
+  try {
+    const items = JSON.parse(fs.readFileSync(path.join(dir, 'all-items.json'), 'utf8'));
+    for (const it of items) {
+      out.set(it.zoteroKey || it.id, {
+        i: it.zoteroKey || it.id,
+        t: it.title,
+        p: it.pillar,
+        d: it.metadata?.doi,
+        u: it.metadata?.url,
+        y: it.metadata?.year,
+        j: it.metadata?.publication,
+        b: it.abstract,
+      });
+    }
+  } catch {
+    // all-items.json missing
+  }
+  try {
+    const lean = JSON.parse(fs.readFileSync(path.join(dir, 'library-lean.json'), 'utf8')) as LibraryRecord[];
+    for (const d of lean) out.set(d.i, d);
+  } catch {
+    // full-library source not built on this machine
+  }
+  return out;
+}
+
+const libraryRecords = loadLibraryRecords();
 
 // Cross-vocabulary concept map from the GOAL "Semantic Discovery" panels:
 // one everyday phrase, the Sanskrit-scientific terms it also surfaces.
@@ -70,17 +122,34 @@ function fallbackCards(items: typeof ARTICLES) {
 const pinnedCards = Array.from(pinsByKey.values())
   .map((pin) => {
     const article = ARTICLES.find((a) => a.id === pin.key || a.zoteroKey === pin.key);
-    if (!article) return null;
+    if (article) {
+      return {
+        key: article.zoteroKey || article.id,
+        title: pin.headline || article.title,
+        image: PILLARS[article.pillar].image,
+        badge: 'Editor pick',
+        meta: [String(article.year), article.journal],
+        provenance: pin.addedBy || 'G.O.A.L. Editorial Team',
+        impact: pin.impact || article.impact,
+        href: article.doi ? `https://doi.org/${article.doi}` : article.url,
+        cta: article.doi ? 'View DOI' : 'View source',
+      };
+    }
+    // No curated ARTICLES entry: still show the pin, built from the library
+    // record itself. A pin whose record is unknown is the only case dropped.
+    const rec = libraryRecords.get(pin.key);
+    if (!rec) return null;
+    const pillar: PillarKey = pillarKeys.includes(rec.p as PillarKey) ? (rec.p as PillarKey) : 'explore';
     return {
-      key: article.zoteroKey || article.id,
-      title: pin.headline || article.title,
-      image: PILLARS[article.pillar].image,
+      key: pin.key,
+      title: pin.headline || rec.t || pin.key,
+      image: PILLARS[pillar].image,
       badge: 'Editor pick',
-      meta: [String(article.year), article.journal],
+      meta: [rec.y ? String(rec.y) : '', rec.j || ''].filter(Boolean),
       provenance: pin.addedBy || 'G.O.A.L. Editorial Team',
-      impact: pin.impact || article.impact,
-      href: article.doi ? `https://doi.org/${article.doi}` : article.url,
-      cta: article.doi ? 'View DOI' : 'View source',
+      impact: pin.impact || rec.b || '',
+      href: rec.d ? `https://doi.org/${rec.d}` : rec.u || '#',
+      cta: rec.d ? 'View DOI' : 'View source',
     };
   })
   .filter((c): c is NonNullable<typeof c> => c !== null);
