@@ -549,6 +549,24 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
 
       const unsupported = claims.filter((c) => !c.supported).length;
 
+      // Flywheel: a verified generation is stored once under the record it was
+      // grounded on, so the same question is served warm next time (the record
+      // already has a 384-dim vector, so the semantic rung finds it). Insert-only:
+      // any existing answer - curated or earlier generated - is never replaced,
+      // and a failed save never blocks the reader's answer.
+      if (parseOk && matches.length > 0 && env.NEON_DATABASE_URL) {
+        try {
+          const sqlSave: any = neonClient(env.NEON_DATABASE_URL);
+          await sqlSave`
+            INSERT INTO ask_answers (zotero_key, question, answer, strategy, origin)
+            VALUES (${matches[0].id}, ${question}, ${answer}, 'nim-chain', 'generated')
+            ON CONFLICT (zotero_key) DO NOTHING
+          `;
+        } catch {
+          // the warm store is an optimisation, never a dependency
+        }
+      }
+
       return json({
         ok: true,
         question,
