@@ -29,12 +29,15 @@
       id="q"
       type="search"
       placeholder='Search papers, topics, or authors — try "digestive fire"'
-      class="w-full px-5 py-4 pl-12 text-lg rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-ink dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-800"
+      class="w-full px-5 py-4 pl-12 pr-32 text-lg rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-ink dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-800"
       autocomplete="off"
     />
     <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
     </svg>
+    <button id="search-all" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-teal-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-900 dark:bg-teal-700 dark:hover:bg-teal-600">
+      Search all
+    </button>
   </div>
 
   <!-- Facets -->
@@ -101,7 +104,15 @@
     includeMedia: false,
     mediaHidden: 0,
     query: '',
+    /** Full search: every match, paged. Instant typing stays capped at 60. */
+    full: false,
+    page: 1,
+    matchTotal: 0,
+    last: null,
   };
+
+  const INSTANT_CAP = 60;
+  const PAGE_SIZE = 50;
 
   const els = {
     q: document.getElementById('q'),
@@ -189,13 +200,13 @@
   //
   // When the edge is unreachable we now say so plainly and keyword search
   // carries on, rather than downloading 4.7 MB only to end on an error.
-  async function semanticScore(query) {
+  async function semanticScore(query, limit = 20) {
     const byId = new Map(state.index.docs.map((d, i) => [d.i, i]));
     const pillar = els.pillar.value;
 
     let failure = "";
     try {
-      const url = `/api/semantic?q=${encodeURIComponent(query)}&limit=20${pillar ? `&pillar=${encodeURIComponent(pillar)}` : ""}`;
+      const url = `/api/semantic?q=${encodeURIComponent(query)}&limit=${limit}${pillar ? `&pillar=${encodeURIComponent(pillar)}` : ""}`;
       const res = await fetch(url, { cache: "no-store" });
       if (!res.ok) {
         failure = `the search service replied HTTP ${res.status}`;
@@ -247,14 +258,17 @@
     if (!state.includeMedia) pool = pool.filter(({ idx }) => !state.index.docs[idx].mt);
 
     pool.sort((a, b) => b.score - a.score || String(a.idx).localeCompare(String(b.idx)));
-    return pool.slice(0, 60);
+    state.matchTotal = pool.length;
+    return state.full ? pool : pool.slice(0, INSTANT_CAP);
   }
 
   function render(results, elapsedMs, semantic) {
-    if (results.length === 0) {
+    state.last = { results, elapsedMs, semantic };
+    const shown = state.full ? results.slice(0, state.page * PAGE_SIZE) : results;
+    if (shown.length === 0) {
       els.results.innerHTML = `<p class="text-neutral-500 dark:text-neutral-400 py-8 text-center">No matching records found.</p>`;
     } else {
-      els.results.innerHTML = results
+      els.results.innerHTML = shown
         .map(({ idx, score }) => {
           const d = state.index.docs[idx];
           const pillar = d.p ? PILLAR_NAMES[d.p] || d.p : '';
@@ -282,8 +296,18 @@
           </article>`;
         })
         .join('');
+      if (state.full && results.length > shown.length) {
+        els.results.innerHTML += `<div class="text-center pt-2"><button id="load-more" type="button" class="rounded-lg border border-teal-200 dark:border-neutral-600 px-4 py-2 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-neutral-700">Load more (${results.length - shown.length} remaining)</button></div>`;
+        document.getElementById('load-more').addEventListener('click', () => {
+          state.page++;
+          render(results, elapsedMs, semantic);
+        });
+      }
     }
-    els.count.textContent = `${results.length} result${results.length === 1 ? '' : 's'}${semantic ? ` (semantic, ${state.semanticSource || 'edge'})` : ''}`;
+    const capNote = !state.full && !semantic && state.matchTotal > results.length
+      ? ` · showing ${results.length} of ${state.matchTotal}`
+      : '';
+    els.count.textContent = `${results.length} result${results.length === 1 ? '' : 's'}${semantic ? ` (semantic, ${state.semanticSource || 'edge'})` : ''}${capNote}`;
     els.latency.textContent = `${elapsedMs} ms`;
     updateMediaNote();
   }
@@ -305,12 +329,15 @@
     document.getElementById('media-show').addEventListener('click', () => {
       els.media.checked = true;
       state.includeMedia = true;
-      run();
+      run({ full: state.full });
     });
   }
 
   let debounce;
-  async function run() {
+  async function run(opts) {
+    const full = Boolean(opts && opts.full);
+    state.full = full;
+    if (full) state.page = 1;
     const query = els.q.value.trim();
     state.query = query;
     const t0 = performance.now();
@@ -324,7 +351,7 @@
       state.loadingSemantic = true;
       els.count.textContent = 'Searching by meaning…';
       try {
-        scores = await semanticScore(query);
+        scores = await semanticScore(query, full ? 100 : 20);
       } catch (err) {
         // The layering rule: when the embedding path is down (the day's AI
         // budget spent, a vendor outage), keyword matches fill in so the
@@ -428,11 +455,22 @@
     document.getElementById('mode-keyword').addEventListener('click', () => setMode('keyword'));
     els.media.addEventListener('change', () => {
       state.includeMedia = els.media.checked;
-      run();
+      run({ full: state.full });
     });
 
-    [els.pillar, els.collection, els.year, els.tag].forEach((el) => el.addEventListener('change', run));
+    [els.pillar, els.collection, els.year, els.tag].forEach((el) => el.addEventListener('change', () => run({ full: state.full })));
     els.q.addEventListener('input', schedule);
+    const searchAll = () => {
+      clearTimeout(debounce);
+      run({ full: true });
+    };
+    document.getElementById('search-all').addEventListener('click', searchAll);
+    els.q.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchAll();
+      }
+    });
 
     const initial = new URLSearchParams(location.search).get('q');
     if (initial) {
