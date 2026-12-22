@@ -29,6 +29,10 @@ import { neonClient } from '../_shared/neon';
 import { MAX_QUESTION_CHARS, UNTRUSTED_RULE, screenPromptText, untrusted } from '../_shared/prompt-guard';
 
 const RETRIEVE_TOP_K = 6;
+// Minimum cosine similarity (BGE-small 384-dim space) before the nearest record's
+// stored answer is served instead of generating. Conservative on purpose: a wrong
+// warm answer is worse than a generated one.
+const SEMANTIC_WARM_MIN = 0.72;
 // Zilliz allows 64KB per record; abstracts run 2-6KB. 4,000 leaves room for the
 // rest of the prompt and a two-paragraph answer.
 const MAX_ABSTRACT_CHARS = 4000;
@@ -336,7 +340,7 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
       const warmRows: any = await sql`
         SELECT a.answer, r.title
         FROM ask_answers a LEFT JOIN records r ON r.zotero_key = a.zotero_key
-        WHERE a.zotero_key = ${pinnedKey}
+        WHERE a.zotero_key = ${pinnedKey} AND a.status = 'serving'
       `;
       if (warmRows.length > 0) {
         return json({
@@ -356,6 +360,44 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
     // 1. Embed — the same model that seeded the index.
     const { vectors } = await embed(env, [question]);
     const vector = vectors[0];
+
+    // 1b. Warm-answer semantic rung: record_vectors is the SAME 384-dim BGE
+    // space as this query embedding, so the nearest record's stored answer can
+    // be served with zero generation when it is close enough. Any failure
+    // (Neon down, missing extension) falls through to live generation.
+    if (env.NEON_DATABASE_URL) {
+      try {
+        const sql: any = neonClient(env.NEON_DATABASE_URL);
+        const vecLiteral = '[' + (vector as number[]).join(',') + ']';
+        const near: any = await sql`
+          SELECT v.zotero_key,
+                 1 - (v.embedding <=> ${vecLiteral}::vector) AS sim,
+                 a.answer,
+                 r.title
+          FROM record_vectors v
+          JOIN ask_answers a ON a.zotero_key = v.zotero_key
+          LEFT JOIN records r ON r.zotero_key = v.zotero_key
+          WHERE a.status = 'serving'
+          ORDER BY v.embedding <=> ${vecLiteral}::vector
+          LIMIT 1
+        `;
+        if (near.length > 0 && Number(near[0].sim) >= SEMANTIC_WARM_MIN) {
+          return json({
+            ok: true,
+            question,
+            answer: near[0].answer,
+            provider: 'warm-answers-semantic',
+            verified: true,
+            grounded: 1,
+            claims: 1,
+            unsupported: 0,
+            sources: warmAnswersSources(near[0].zotero_key, near[0].title),
+          });
+        }
+      } catch {
+        // fall through to live generation
+      }
+    }
 
     // 2. Retrieve, with the pinned record first.
     const store = vectorStore(env);
