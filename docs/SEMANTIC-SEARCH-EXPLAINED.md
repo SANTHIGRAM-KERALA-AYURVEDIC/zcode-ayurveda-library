@@ -87,9 +87,9 @@ in Part 2).
 
 ### Reading the score next to a result
 
-- A semantic result showing `score 5.6` means **0.56 similarity** for *that record* — the UI
-  multiplies the cosine by 10 for display. It is **not** a match count out of 10 and **not** a
-  share of the corpus: `10` would mean identical meaning, `0` unrelated.
+- A semantic result showing `similarity 0.56` is the cosine for *that record*. It is **not**
+  a match count out of 10 and **not** a share of the corpus: `1.0` would mean identical
+  meaning, `0` unrelated. (It used to be displayed ×10 as `5.6`; that was removed.)
 - Semantic mode compares the query against **every indexed record**; the list is only the top
   matches. The count line (`edge · N of M items`) is coverage, not the score.
 - Keyword scores use a different scale (weighted word hits: title 6, authors 3, tags 3,
@@ -131,9 +131,8 @@ instant results.
 sim(q, d) = cos(embed(q), embed(d)) = (e_q · e_d) / (‖e_q‖·‖e_d‖)
 ```
 
-`embed` = BGE-small, 384 dimensions. The UI multiplies the cosine by 10 for display only
-(a displayed "5.6" is a cosine of 0.56), so semantic and keyword numbers are **not**
-comparable to each other.
+`embed` = BGE-small, 384 dimensions. The UI shows this cosine as-is, labelled
+"similarity", so semantic and keyword numbers are visibly different scales.
 
 ### Ask AI
 

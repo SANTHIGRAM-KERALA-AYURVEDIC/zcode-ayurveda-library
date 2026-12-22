@@ -217,9 +217,9 @@
           for (const m of data.matches) {
             const idx = byId.get(m.id);
             if (idx === undefined) continue;
-            // Scale the 0..1 cosine by 10 so the rendered score reads the same
-            // either way.
-            scores.set(idx, m.score * 10);
+            // Raw cosine (0..1): the card labels it "similarity". It used to be
+            // scaled by 10 for display, which readers took for a match count.
+            scores.set(idx, m.score);
           }
           state.semanticSource = `edge · ${data.count} of ${state.index.meta.total} items`;
           return scores;
@@ -274,7 +274,7 @@
           const pillar = d.p ? PILLAR_NAMES[d.p] || d.p : '';
           const media = d.mt ? MEDIA_LABELS[d.mt] || d.mt : '';
           const link = d.d ? `https://doi.org/${escapeHtml(d.d)}` : escapeHtml(d.u || '');
-          const matched = score > 0 ? `<span class="ml-auto text-xs text-teal-700 dark:text-teal-300">score ${score.toFixed(2)}</span>` : '';
+          const matched = score > 0 ? `<span class="ml-auto text-xs text-teal-700 dark:text-teal-300">${semantic ? 'similarity' : 'score'} ${score.toFixed(2)}</span>` : '';
           return `
           <article class="bg-white dark:bg-neutral-800 rounded-xl border border-teal-100 dark:border-neutral-700 p-5">
             <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
