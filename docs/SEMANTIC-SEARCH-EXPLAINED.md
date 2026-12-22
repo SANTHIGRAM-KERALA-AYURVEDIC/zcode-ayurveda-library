@@ -85,6 +85,17 @@ in Part 2).
 | **6** | How many records are handed to the model as evidence. |
 | **60** | How many results the *instant* search shows. A display cap, not the library size. "Search all" shows every match, paged. |
 
+### Reading the score next to a result
+
+- A semantic result showing `score 5.6` means **0.56 similarity** for *that record* — the UI
+  multiplies the cosine by 10 for display. It is **not** a match count out of 10 and **not** a
+  share of the corpus: `10` would mean identical meaning, `0` unrelated.
+- Semantic mode compares the query against **every indexed record**; the list is only the top
+  matches. The count line (`edge · N of M items`) is coverage, not the score.
+- Keyword scores use a different scale (weighted word hits: title 6, authors 3, tags 3,
+  abstract 1 per term), so a keyword `5.6` and a semantic `5.6` mean different things and must
+  not be compared.
+
 ### Glossary
 
 | Term | Meaning |
