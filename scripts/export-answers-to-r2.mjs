@@ -98,14 +98,22 @@ async function request(method, key, payload = '') {
 // 1. The store, joined back to the record for its categories
 const sql = neon(readNeonUrl());
 const q = async (t) => { const r = await sql.query(t); return Array.isArray(r) ? r : r.rows; };
-const rows = await q(`
-  SELECT a.zotero_key, a.question, a.answer,
-         r.title, r.pillar, r.categories_suggested, r.semantic_goal_terms_top5
-  FROM ask_answers a
-  LEFT JOIN records r ON r.zotero_key = a.zotero_key
-  WHERE a.status = 'serving'
-  ORDER BY a.zotero_key
-`);
+// paged: the full answer set (~75 MB) exceeds Neon's 64 MB HTTP response limit
+const rows = [];
+const PAGE = 1500;
+for (let off = 0; ; off += PAGE) {
+  const page = await q(`
+    SELECT a.zotero_key, a.question, a.answer,
+           r.title, r.pillar, r.categories_suggested, r.semantic_goal_terms_top5
+    FROM ask_answers a
+    LEFT JOIN records r ON r.zotero_key = a.zotero_key
+    WHERE a.status = 'serving'
+    ORDER BY a.zotero_key
+    LIMIT ${PAGE} OFFSET ${off}
+  `);
+  rows.push(...page);
+  if (page.length < PAGE) break;
+}
 const all = LIMIT ? rows.slice(0, LIMIT) : rows;
 console.log(`Exporting ${all.length} categorized answer shards to ${BUCKET}/${PREFIX}`);
 

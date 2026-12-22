@@ -98,10 +98,18 @@ const SUGGESTIONS = [
 
   // Convert markdown-style formatting to HTML for clean display
   function formatMarkdown(text) {
-    return esc(text)
+    const html = esc(text)
       .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold">$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/__([^_]+)__/g, '<strong class="font-semibold">$1</strong>');
+    // Bare URLs become real hyperlinks in ONE pass (never re-scanned, so the
+    // href of an anchor this pass created is never matched again).
+    // Trailing punctuation stays outside the link.
+    return html.replace(/https?:\/\/[^\s<>"]+/g, (m) => {
+      const trail = (m.match(/[.,;:)\]}]+$/) || [''])[0];
+      const url = trail ? m.slice(0, -trail.length) : m;
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-teal-800 underline hover:no-underline dark:text-teal-300">${url}</a>${trail}`;
+    });
   }
 
   // Citations render as [n] in the answer and as a numbered list below, so a
