@@ -115,9 +115,10 @@ async function main() {
   });
 
   let collectionNames = {};
+  let collectionList = [];
   try {
-    const list = JSON.parse(await fs.readFile(COLLECTIONS_FILE, 'utf8'));
-    collectionNames = Object.fromEntries(list.map((c) => [c.key, c.name]));
+    collectionList = JSON.parse(await fs.readFile(COLLECTIONS_FILE, 'utf8'));
+    collectionNames = Object.fromEntries(collectionList.map((c) => [c.key, c.name]));
   } catch {
     console.warn('collections.json not found - collection names unavailable (keys still kept).');
   }
@@ -155,6 +156,26 @@ async function main() {
   const mediaMap = {};
   for (const d of docs) if (d.mt) mediaMap[d.i] = d.mt;
   await fs.writeFile(path.join(ROOT, 'functions', '_shared', 'media-keys.json'), JSON.stringify(mediaMap) + '\n');
+
+  // Herb collections the Ask AI endpoint can boost (soft, never a filter).
+  // Only these collections are shipped to the worker - the full membership
+  // map would be ~1 MB for a feature that only needs two herbs.
+  const HERB_MATCHERS = [
+    { herb: 'turmeric', re: /turmeric/i },
+    { herb: 'ashwagandha', re: /ashwagandha/i },
+  ];
+  const membersByCollection = {};
+  for (const d of docs) for (const k of d.c || []) (membersByCollection[k] = membersByCollection[k] || []).push(d.i);
+  const herbs = [];
+  for (const { herb, re } of HERB_MATCHERS) {
+    const col = collectionList.find((c) => re.test(c.name));
+    if (!col) continue;
+    herbs.push({ herb, collection: col.key, collectionName: col.name, keys: membersByCollection[col.key] || [] });
+  }
+  await fs.writeFile(
+    path.join(ROOT, 'functions', '_shared', 'herb-collections.json'),
+    JSON.stringify({ herbs }, null, 0) + '\n',
+  );
 
   const media = {};
   const perCollection = {};

@@ -27,6 +27,7 @@ import { vectorStore, isValidZoteroKey } from '../_shared/vector';
 import { completeWithNvidia, extractJson, isReasoningTurn } from '../_shared/llm';
 import { neonClient } from '../_shared/neon';
 import MEDIA_KEYS from '../_shared/media-keys.json';
+import HERB_COLLECTIONS from '../_shared/herb-collections.json';
 import { MAX_QUESTION_CHARS, UNTRUSTED_RULE, screenPromptText, untrusted } from '../_shared/prompt-guard';
 
 const RETRIEVE_TOP_K = 6;
@@ -36,6 +37,30 @@ const MEDIA_KEY_MAP = MEDIA_KEYS as Record<string, string>;
 const mediaOf = (id: string) => MEDIA_KEY_MAP[id] || '';
 // A question that explicitly asks for media may have media records grounded.
 const MEDIA_ASK_RE = /\b(video|videos|audio|podcast|podcasts|film|films|lecture|talk|presentation|slides|webinar)\b/i;
+
+// Herb-aware soft boost. Turmeric and Ashwagandha each have a Zotero
+// collection; a question naming one (or a synonym) sorts that collection's
+// records slightly ahead. This is a boost, never a filter: an unrelated record
+// is still returned when the collection has nothing to say.
+// Weights are small on purpose - a 0.08 cosine nudge reorders near-ties only.
+const HERB_BOOST = 0.08;
+const HERB_WARM_BOOST = 0.05;
+const HERB_PATTERNS: Record<string, RegExp> = {
+  turmeric: /\b(turmeric|haridra|curcuma|curcumin|haldi)\b/i,
+  ashwagandha: /\b(ashwagandha|withania|ashvagandha|asgandh)\b/i,
+};
+const HERB_LIST = (HERB_COLLECTIONS as {
+  herbs: { herb: string; collection: string; collectionName: string; keys: string[] }[];
+}).herbs;
+
+function herbKeysFor(question: string): Set<string> {
+  const out = new Set<string>();
+  for (const h of HERB_LIST) {
+    const re = HERB_PATTERNS[h.herb];
+    if (re && re.test(question)) for (const k of h.keys) out.add(k);
+  }
+  return out;
+}
 // Minimum cosine similarity (BGE-small 384-dim space) before the nearest record's
 // stored answer is served instead of generating. Conservative on purpose: a wrong
 // warm answer is worse than a generated one.
@@ -293,6 +318,10 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
     return json({ ok: false, error: 'Semantic search is not configured on this deployment.' }, 503);
   }
 
+  // Collection members to favour when the question names turmeric or
+  // ashwagandha. Empty set = no herb named = no boost anywhere below.
+  const herbKeys = herbKeysFor(question);
+
   // Ceiling against an accident or a loop, checked before anything is bought.
   //
   // FAIL OPEN, and this is the fix for a live outage on 2026-12-10. A D1 error
@@ -391,9 +420,12 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
         // Media is excluded from the warm rung: a stored answer for a video is
         // not a good reuse target for a text question. The nearest TEXT record
         // above the threshold wins; skipping a media hit must not skip the rest.
-        const nearBest = (near as any[]).find(
-          (n) => !mediaOf(String(n.zotero_key)) && Number(n.sim) >= SEMANTIC_WARM_MIN,
-        );
+        // A herb-collection record gets a small ranking nudge, but the 0.72
+        // threshold is still checked on the raw similarity.
+        const nearBest = (near as any[])
+          .map((n) => ({ ...n, rank: Number(n.sim) + (herbKeys.has(String(n.zotero_key)) ? HERB_WARM_BOOST : 0) }))
+          .filter((n) => !mediaOf(String(n.zotero_key)) && Number(n.sim) >= SEMANTIC_WARM_MIN)
+          .sort((a, b) => b.rank - a.rank)[0];
         if (nearBest) {
           return json({
             ok: true,
@@ -414,10 +446,23 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
 
     // 2. Retrieve, with the pinned record first.
     const store = vectorStore(env);
-    const [pinned, neighbours] = await Promise.all([
+    // A herb question needs a wider candidate net: the boost can only promote
+    // collection records that were retrieved in the first place. Without a
+    // herb, the request is unchanged (top-K only).
+    const candidateCount = herbKeys.size
+      ? Math.min(50, store.maxTopK)
+      : Math.min(RETRIEVE_TOP_K, store.maxTopK);
+    const [pinned, neighboursRaw] = await Promise.all([
       pinnedKey ? store.getByKey([pinnedKey]) : Promise.resolve([]),
-      store.query(vector, Math.min(RETRIEVE_TOP_K, store.maxTopK)),
+      store.query(vector, candidateCount),
     ]);
+    const neighbours = herbKeys.size
+      ? [...neighboursRaw].sort(
+          (a, b) =>
+            b.score + (herbKeys.has(b.id) ? HERB_BOOST : 0) -
+            (a.score + (herbKeys.has(a.id) ? HERB_BOOST : 0)),
+        )
+      : neighboursRaw;
     // The pinned record is de-duplicated out of the neighbours rather than
     // filtered server-side: the filter field name differs per store (`zkey` on
     // Zilliz, the bare id on Vectorize), and one duplicate row is cheaper than
