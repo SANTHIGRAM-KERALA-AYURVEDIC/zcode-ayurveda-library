@@ -96,20 +96,33 @@ const SUGGESTIONS = [
     .replace(/\x3E/g, '\x26gt;').replace(/\x22/g, '\x26quot;')
     .replace(/\x27/g, '\x26\x2339;');
 
-  // Convert markdown-style formatting to HTML for clean display
+  // Convert markdown-style formatting to HTML with real block structure:
+  // one line per block (so line breaks always survive), "- " lines as bullets,
+  // blank lines as spacing, bare URLs as one-pass hyperlinks.
   function formatMarkdown(text) {
     const html = esc(text)
       .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold">$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/__([^_]+)__/g, '<strong class="font-semibold">$1</strong>');
-    // Bare URLs become real hyperlinks in ONE pass (never re-scanned, so the
-    // href of an anchor this pass created is never matched again).
-    // Trailing punctuation stays outside the link.
-    return html.replace(/https?:\/\/[^\s<>"]+/g, (m) => {
+    const linked = html.replace(/https?:\/\/[^\s<>"]+/g, (m) => {
       const trail = (m.match(/[.,;:)\]}]+$/) || [''])[0];
       const url = trail ? m.slice(0, -trail.length) : m;
+      // Zotero item URLs stay plain text: the group library is public, so a
+      // clickable link would expose the whole library to any visitor.
+      if (/zotero\.org/i.test(url)) return m;
       return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-teal-800 underline hover:no-underline dark:text-teal-300">${url}</a>${trail}`;
     });
+    const out = [];
+    for (const ln of linked.split('\n')) {
+      const t = ln.replace(/\s+$/, '');
+      if (!t.trim()) { out.push('<div class="h-3"></div>'); continue; }
+      if (/^\s*-\s+/.test(t)) {
+        out.push('<div class="pl-4">&#8226; ' + t.replace(/^\s*-\s+/, '') + '</div>');
+        continue;
+      }
+      out.push('<div>' + t + '</div>');
+    }
+    return out.join('');
   }
 
   // Citations render as [n] in the answer and as a numbered list below, so a
@@ -158,7 +171,7 @@ const SUGGESTIONS = [
 
       if (data.ok) {
         status.textContent = '';
-        answer.innerHTML = `<p class="whitespace-pre-wrap rounded-lg bg-cream p-4 text-ink dark:bg-neutral-900 dark:text-white">${linkify(formatMarkdown(data.answer))}</p>`;
+        answer.innerHTML = `<div class="rounded-lg bg-cream p-4 text-ink dark:bg-neutral-900 dark:text-white">${linkify(formatMarkdown(data.answer))}</div>`;
         renderSources(data.sources || [], true);
         history.push({ question: q, answer: data.answer });
         if (history.length > 4) history.shift();
