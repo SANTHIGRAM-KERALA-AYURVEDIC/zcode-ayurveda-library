@@ -150,6 +150,12 @@ async function main() {
   await fs.mkdir(CONTENT_DIR, { recursive: true });
   await fs.writeFile(OUT_FILE, JSON.stringify(docs));
 
+  // The serving worker needs to know which records are media without a DB
+  // round-trip. Only media keys are stored (text records are absent = text).
+  const mediaMap = {};
+  for (const d of docs) if (d.mt) mediaMap[d.i] = d.mt;
+  await fs.writeFile(path.join(ROOT, 'functions', '_shared', 'media-keys.json'), JSON.stringify(mediaMap) + '\n');
+
   const media = {};
   const perCollection = {};
   const pillars = {};

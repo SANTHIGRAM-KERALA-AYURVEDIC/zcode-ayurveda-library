@@ -26,9 +26,16 @@ import { json, preflight } from '../_shared/json';
 import { vectorStore, isValidZoteroKey } from '../_shared/vector';
 import { completeWithNvidia, extractJson, isReasoningTurn } from '../_shared/llm';
 import { neonClient } from '../_shared/neon';
+import MEDIA_KEYS from '../_shared/media-keys.json';
 import { MAX_QUESTION_CHARS, UNTRUSTED_RULE, screenPromptText, untrusted } from '../_shared/prompt-guard';
 
 const RETRIEVE_TOP_K = 6;
+// Media class per Zotero key (video/audio/image/slides), generated from the
+// Zotero snapshot by scripts/build-library-lean.mjs. Absent = text record.
+const MEDIA_KEY_MAP = MEDIA_KEYS as Record<string, string>;
+const mediaOf = (id: string) => MEDIA_KEY_MAP[id] || '';
+// A question that explicitly asks for media may have media records grounded.
+const MEDIA_ASK_RE = /\b(video|videos|audio|podcast|podcasts|film|films|lecture|talk|presentation|slides|webinar)\b/i;
 // Minimum cosine similarity (BGE-small 384-dim space) before the nearest record's
 // stored answer is served instead of generating. Conservative on purpose: a wrong
 // warm answer is worse than a generated one.
@@ -379,19 +386,25 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
           LEFT JOIN records r ON r.zotero_key = v.zotero_key
           WHERE a.status = 'serving'
           ORDER BY v.embedding <=> ${vecLiteral}::vector
-          LIMIT 1
+          LIMIT 5
         `;
-        if (near.length > 0 && Number(near[0].sim) >= SEMANTIC_WARM_MIN) {
+        // Media is excluded from the warm rung: a stored answer for a video is
+        // not a good reuse target for a text question. The nearest TEXT record
+        // above the threshold wins; skipping a media hit must not skip the rest.
+        const nearBest = (near as any[]).find(
+          (n) => !mediaOf(String(n.zotero_key)) && Number(n.sim) >= SEMANTIC_WARM_MIN,
+        );
+        if (nearBest) {
           return json({
             ok: true,
             question,
-            answer: near[0].answer,
+            answer: nearBest.answer,
             provider: 'warm-answers-semantic',
             verified: true,
             grounded: 1,
             claims: 1,
             unsupported: 0,
-            sources: warmAnswersSources(near[0].zotero_key, near[0].title),
+            sources: warmAnswersSources(nearBest.zotero_key, nearBest.title),
           });
         }
       } catch {
@@ -409,11 +422,36 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
     // filtered server-side: the filter field name differs per store (`zkey` on
     // Zilliz, the bare id on Vectorize), and one duplicate row is cheaper than
     // getting that wrong.
-    const matches = [...pinned, ...neighbours.filter((m) => m.id !== pinnedKey)].slice(0, RETRIEVE_TOP_K + 1);
+    // Text records ground the answer first; media is secondary.
+    //
+    // A media item is only handed to the model when the question asks for
+    // media or when there are fewer than two text records to ground on.
+    // Otherwise it is returned as an "other source" so the reader still sees
+    // it without the answer citing a record it cannot quote.
+    const mediaAsk = MEDIA_ASK_RE.test(question);
+    const neighbourMatches = neighbours.filter((m) => m.id !== pinnedKey);
+    const textNeighbours = neighbourMatches.filter((m) => !mediaOf(m.id));
+    const mediaNeighbours = neighbourMatches.filter((m) => mediaOf(m.id));
+    let ordered = [...pinned, ...textNeighbours];
+    if (mediaAsk || textNeighbours.length < 2) {
+      ordered = ordered.concat(mediaNeighbours.slice(0, mediaAsk ? 2 : 1));
+    }
+    const matches = ordered.slice(0, RETRIEVE_TOP_K + 1);
+    const groundedIds = new Set(matches.map((m) => m.id));
+    const otherSources = mediaNeighbours
+      .filter((m) => !groundedIds.has(m.id))
+      .slice(0, 4)
+      .map((m) => ({
+        id: m.id,
+        title: String((m.metadata || {}).t || m.id),
+        media: mediaOf(m.id),
+        score: m.score,
+        href: (m.metadata || {}).u || null,
+      }));
     if (!matches.length) {
       // A withheld record is stated, not hidden: the answer names the records it
       // used and the number it refused to use.
-      return json({ ok: false, error: 'No records in the collection match this question.', sources: [] });
+      return json({ ok: false, error: 'No records in the collection match this question.', sources: [], otherSources });
     }
 
     const sources = matches.map((m) => ({
@@ -597,6 +635,9 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
           grounded: records[i].abstractKind,
           href: s.metadata?.d ? `https://doi.org/${s.metadata.d}` : s.metadata?.u || null,
         })),
+        // Media records near the question that were deliberately not used to
+        // ground the answer. Shown after the cited sources, never numbered.
+        otherSources,
       });
     } catch (err) {
       // Retrieval worked, generation did not: hand back the sources so the
@@ -607,6 +648,7 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
         error: `The answer service is unavailable (${(err as Error).message}). The matched records are below.`,
         withheld,
         sources: safe.map((s, i) => ({ ...s, cited: i + 1, title: records[i].title, grounded: records[i].abstractKind })),
+        otherSources,
       });
     }
   } catch (err) {

@@ -172,14 +172,14 @@ const SUGGESTIONS = [
       if (data.ok) {
         status.textContent = '';
         answer.innerHTML = `<div class="rounded-lg bg-cream p-4 text-ink dark:bg-neutral-900 dark:text-white">${linkify(formatMarkdown(data.answer))}</div>`;
-        renderSources(data.sources || [], true);
+        renderSources(data.sources || [], true, data.otherSources || []);
         history.push({ question: q, answer: data.answer });
         if (history.length > 4) history.shift();
       } else {
         // A generation failure still returns the matched records, so say what
         // happened and show them rather than leaving a blank panel.
         status.textContent = data.error || 'Something went wrong.';
-        renderSources(data.sources || [], false);
+        renderSources(data.sources || [], false, data.otherSources || []);
       }
     } catch (err) {
       status.textContent = 'Could not reach the answer service: ' + err.message;
@@ -218,14 +218,32 @@ const SUGGESTIONS = [
     if (stageTimer) clearTimeout(stageTimer);
   }
 
-  function renderSources(list, answered) {
+  function renderSources(list, answered, other = []) {
+    const MEDIA = { video: '🎬 Video', audio: '🎧 Audio', image: '🖼 Image', slides: '📊 Slides' };
+    // Media near the question that was not used to ground the answer. Listed
+    // after the cited records, never numbered, so [n] always means a record the
+    // model actually read.
+    const otherHtml = other.length
+      ? `<div class="pt-3 space-y-1">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Other sources (media)</h3>
+          ${other.map((s) => `<div class="flex items-center gap-2 text-sm">
+            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">${esc(MEDIA[s.media] || s.media || 'Media')}</span>
+            ${s.href
+              ? `<a href="${esc(s.href)}" target="_blank" rel="noopener noreferrer" class="font-medium text-ink hover:text-teal-800 dark:text-white dark:hover:text-teal-300">${esc(s.title)}</a>`
+              : `<span class="font-medium text-ink dark:text-white">${esc(s.title)}</span>`}
+          </div>`).join('')}
+        </div>`
+      : '';
     if (!list.length) {
       // Under a served answer (e.g. a stored answer whose record list is the
       // record itself) an empty list must stay silent — "no records match"
       // under a perfectly good answer reads as a fault. The line is only for
       // the failure path, where the panel genuinely has nothing to show.
-      if (answered) return;
-      sources.innerHTML = '<p class="text-sm text-neutral-500 dark:text-neutral-400">No records in the collection match this question.</p>';
+      if (answered) {
+        sources.innerHTML = otherHtml;
+        return;
+      }
+      sources.innerHTML = '<p class="text-sm text-neutral-500 dark:text-neutral-400">No records in the collection match this question.</p>' + otherHtml;
       return;
     }
     sources.innerHTML =
@@ -242,6 +260,6 @@ const SUGGESTIONS = [
             ${typeof s.score === 'number' ? `<p class="text-xs text-neutral-400">relevance ${s.score.toFixed(2)}</p>` : ''}
           </div>
         </div>`;
-      }).join('');
+      }).join('') + otherHtml;
   }
 </script>
