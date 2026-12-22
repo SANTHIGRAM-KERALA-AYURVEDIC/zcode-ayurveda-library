@@ -34,11 +34,17 @@
   </div>
 
   <!-- Facets -->
-  <div class="grid gap-4 sm:grid-cols-3">
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <div>
       <label for="f-pillar" class="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">Pillar</label>
       <select id="f-pillar" class="w-full px-3 py-2 rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-sm text-ink dark:text-white">
         <option value="">All pillars</option>
+      </select>
+    </div>
+    <div>
+      <label for="f-collection" class="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">Collection</label>
+      <select id="f-collection" class="w-full px-3 py-2 rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-sm text-ink dark:text-white">
+        <option value="">All collections</option>
       </select>
     </div>
     <div>
@@ -86,6 +92,7 @@
     count: document.getElementById('count'),
     latency: document.getElementById('latency'),
     pillar: document.getElementById('f-pillar'),
+    collection: document.getElementById('f-collection'),
     year: document.getElementById('f-year'),
     tag: document.getElementById('f-tag'),
     totalHint: document.getElementById('total-hint'),
@@ -198,6 +205,7 @@
 
   function filterAndRank(scores) {
     const p = els.pillar.value;
+    const col = els.collection.value;
     const y = els.year.value;
     const g = els.tag.value;
 
@@ -208,6 +216,7 @@
     pool = pool.filter(({ idx }) => {
       const d = state.index.docs[idx];
       if (p && d.p !== p) return false;
+      if (col && !(d.c || []).includes(col)) return false;
       if (y && String(d.y) !== y) return false;
       if (g && !(d.g || []).includes(g)) return false;
       return true;
@@ -324,7 +333,7 @@
     try {
       return await (await fetch('/data/search-meta.json')).json();
     } catch {
-      return { meta: { total: 0 }, facets: { pillars: [], years: [], tags: [] } };
+      return { meta: { total: 0 }, facets: { pillars: [], years: [], tags: [], collections: [], media: [] } };
     }
   }
 
@@ -346,13 +355,16 @@
   async function init() {
     const meta = await loadMeta();
     state.meta = meta.meta || { total: 0 };
-    state.facets = meta.facets || { pillars: [], years: [], tags: [] };
+    state.facets = meta.facets || { pillars: [], years: [], tags: [], collections: [], media: [] };
     els.totalHint.textContent = String(state.meta.total);
     els.modeHint.textContent = `Keyword search matches titles, authors, tags and abstracts across all ${state.meta.total} items.`;
 
     // Populate facets
     for (const { k, v } of state.facets.pillars) {
       els.pillar.add(new Option(`${PILLAR_NAMES[k] || k} (${v})`, k));
+    }
+    for (const { k, n, v } of state.facets.collections || []) {
+      els.collection.add(new Option(`${n || k} (${v})`, k));
     }
     for (const { k, v } of state.facets.years.slice(0, 40)) {
       els.year.add(new Option(`${k} (${v})`, String(k)));
@@ -366,7 +378,7 @@
     document.getElementById('mode-semantic').addEventListener('click', () => setMode('semantic'));
     document.getElementById('mode-keyword').addEventListener('click', () => setMode('keyword'));
 
-    [els.pillar, els.year, els.tag].forEach((el) => el.addEventListener('change', run));
+    [els.pillar, els.collection, els.year, els.tag].forEach((el) => el.addEventListener('change', run));
     els.q.addEventListener('input', schedule);
 
     const initial = new URLSearchParams(location.search).get('q');
