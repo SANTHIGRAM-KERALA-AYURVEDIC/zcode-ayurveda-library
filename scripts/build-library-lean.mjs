@@ -157,24 +157,65 @@ async function main() {
   for (const d of docs) if (d.mt) mediaMap[d.i] = d.mt;
   await fs.writeFile(path.join(ROOT, 'functions', '_shared', 'media-keys.json'), JSON.stringify(mediaMap) + '\n');
 
-  // Herb collections the Ask AI endpoint can boost (soft, never a filter).
-  // Only these collections are shipped to the worker - the full membership
-  // map would be ~1 MB for a feature that only needs two herbs.
-  const HERB_MATCHERS = [
-    { herb: 'turmeric', re: /turmeric/i },
-    { herb: 'ashwagandha', re: /ashwagandha/i },
+  // Collection-aware soft boost for Ask AI.
+  //
+  // Every non-theme collection ships with a few trigger terms and its member
+  // keys, so a question about yoga/hurmeric/books can favour that collection.
+  // The four theme collections are excluded on purpose: they are the pillar
+  // filter, not a topic, and boosting them would just duplicate the pillar.
+  const THEME_KEYS = new Set(THEME_COLLECTIONS.map((t) => t.key));
+  const COLLECTION_TERMS = [
+    { re: /Books/i, terms: ['book', 'books', 'textbook', 'monograph'] },
+    { re: /YogaJournals/i, terms: ['yoga journal', 'yoga journals'] },
+    { re: /ResCenters/i, terms: ['research centre', 'research center', 'research centres', 'research centers'] },
+    { re: /DigitalLibrary/i, terms: ['digital library'] },
+    { re: /PrakritiApps|Quiz/i, terms: ['quiz', 'prakriti app'] },
+    { re: /Prakriti/i, terms: ['prakriti', 'constitution', 'vikriti'] },
+    { re: /MarketTrends/i, terms: ['market', 'markets', 'industry', 'commercial'] },
+    { re: /Ashwagandha/i, terms: ['ashwagandha', 'withania', 'ashvagandha', 'asgandh'] },
+    { re: /Turmeric/i, terms: ['turmeric', 'haridra', 'curcuma', 'curcumin', 'haldi'] },
+    { re: /Hemp/i, terms: ['hemp', 'cannabis', 'cbd', 'cannabidiol'] },
+    { re: /Yoga/i, terms: ['yoga', 'asana', 'pranayama'] },
+    { re: /Wellness/i, terms: ['wellness', 'lifestyle', 'dinacharya', 'preventive'] },
+    { re: /Siddha/i, terms: ['siddha'] },
+    { re: /TrainingManuals/i, terms: ['training manual', 'certification'] },
+    { re: /WebResources/i, terms: ['web resource'] },
+    { re: /NCCIH/i, terms: ['nccih', 'complementary health'] },
   ];
+  // Words too generic to be a topic on their own when a collection name is
+  // used as the fallback term source.
+  const GENERIC_NAME_WORDS = new Set([
+    'ayur', 'ayurveda', 'online', 'app', 'apps', 'links', 'resources', 'digital',
+    'library', 'centre', 'centres', 'center', 'centers', 'manual', 'manuals',
+    'journals', 'web', 'theme', 'exploreayurveda', 'integration', 'innovation', 'evidence',
+  ]);
+  function termsFor(name) {
+    const hit = COLLECTION_TERMS.find((c) => c.re.test(name));
+    if (hit) return hit.terms;
+    const cleaned = name
+      .replace(/^\d+-/, '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/[^A-Za-z]+/g, ' ')
+      .toLowerCase();
+    return [...new Set(cleaned.split(' ').filter((w) => w.length > 2 && !GENERIC_NAME_WORDS.has(w)))];
+  }
   const membersByCollection = {};
   for (const d of docs) for (const k of d.c || []) (membersByCollection[k] = membersByCollection[k] || []).push(d.i);
-  const herbs = [];
-  for (const { herb, re } of HERB_MATCHERS) {
-    const col = collectionList.find((c) => re.test(c.name));
-    if (!col) continue;
-    herbs.push({ herb, collection: col.key, collectionName: col.name, keys: membersByCollection[col.key] || [] });
+  const boostCollections = [];
+  for (const col of collectionList) {
+    if (THEME_KEYS.has(col.key)) continue;
+    const keys = membersByCollection[col.key] || [];
+    const terms = termsFor(col.name);
+    if (!keys.length || !terms.length) continue;
+    boostCollections.push({ collection: col.key, name: col.name, terms, keys });
   }
   await fs.writeFile(
-    path.join(ROOT, 'functions', '_shared', 'herb-collections.json'),
-    JSON.stringify({ herbs }, null, 0) + '\n',
+    path.join(ROOT, 'functions', '_shared', 'collection-boost.json'),
+    JSON.stringify({ collections: boostCollections }) + '\n',
+  );
+  console.log(
+    'Collection boost:',
+    boostCollections.map((c) => `${c.name}(${c.terms.length}t,${c.keys.length}k)`).join(', '),
   );
 
   const media = {};

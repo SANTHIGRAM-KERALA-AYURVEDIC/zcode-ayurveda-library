@@ -27,7 +27,7 @@ import { vectorStore, isValidZoteroKey } from '../_shared/vector';
 import { completeWithNvidia, extractJson, isReasoningTurn } from '../_shared/llm';
 import { neonClient } from '../_shared/neon';
 import MEDIA_KEYS from '../_shared/media-keys.json';
-import HERB_COLLECTIONS from '../_shared/herb-collections.json';
+import COLLECTION_BOOST_DATA from '../_shared/collection-boost.json';
 import { MAX_QUESTION_CHARS, UNTRUSTED_RULE, screenPromptText, untrusted } from '../_shared/prompt-guard';
 
 const RETRIEVE_TOP_K = 6;
@@ -38,28 +38,50 @@ const mediaOf = (id: string) => MEDIA_KEY_MAP[id] || '';
 // A question that explicitly asks for media may have media records grounded.
 const MEDIA_ASK_RE = /\b(video|videos|audio|podcast|podcasts|film|films|lecture|talk|presentation|slides|webinar)\b/i;
 
-// Herb-aware soft boost. Turmeric and Ashwagandha each have a Zotero
-// collection; a question naming one (or a synonym) sorts that collection's
-// records slightly ahead. This is a boost, never a filter: an unrelated record
-// is still returned when the collection has nothing to say.
-// Weights are small on purpose - a 0.08 cosine nudge reorders near-ties only.
-const HERB_BOOST = 0.08;
-const HERB_WARM_BOOST = 0.05;
-const HERB_PATTERNS: Record<string, RegExp> = {
-  turmeric: /\b(turmeric|haridra|curcuma|curcumin|haldi)\b/i,
-  ashwagandha: /\b(ashwagandha|withania|ashvagandha|asgandh)\b/i,
-};
-const HERB_LIST = (HERB_COLLECTIONS as {
-  herbs: { herb: string; collection: string; collectionName: string; keys: string[] }[];
-}).herbs;
+// Collection-aware soft boost. Every non-theme Zotero collection (Turmeric,
+// Ashwagandha, Yoga, Books, Hemp, Siddha, ...) ships with trigger terms and its
+// member keys; a question naming one sorts that collection's records slightly
+// ahead. This is a boost, never a filter: an unrelated record is still
+// returned when the collection has nothing to say.
+// Weights are small on purpose - a 0.08 cosine nudge reorders near-ties only,
+// and the cap stops one record collecting several boosts.
+const COLLECTION_BOOST = 0.08;
+const COLLECTION_BOOST_CAP = 0.16;
+const COLLECTION_WARM_BOOST = 0.05;
+const COLLECTION_WARM_CAP = 0.1;
 
-function herbKeysFor(question: string): Set<string> {
-  const out = new Set<string>();
-  for (const h of HERB_LIST) {
-    const re = HERB_PATTERNS[h.herb];
-    if (re && re.test(question)) for (const k of h.keys) out.add(k);
-  }
-  return out;
+interface BoostCollection {
+  collection: string;
+  name: string;
+  terms: string[];
+  keys: string[];
+  keySet: Set<string>;
+  re: RegExp;
+}
+
+const BOOST_COLLECTIONS: BoostCollection[] = (
+  COLLECTION_BOOST_DATA as { collections: Omit<BoostCollection, 'keySet' | 're'>[] }
+).collections.map((c) => ({
+  ...c,
+  keySet: new Set(c.keys),
+  re: new RegExp('\\b(?:' + c.terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'i'),
+}));
+
+/** Collections whose trigger terms appear in the question. Empty = no boost. */
+function collectionsFor(question: string): BoostCollection[] {
+  return BOOST_COLLECTIONS.filter((c) => c.re.test(question));
+}
+
+function collectionBoost(id: string, matched: BoostCollection[]): number {
+  let n = 0;
+  for (const c of matched) if (c.keySet.has(id)) n++;
+  return Math.min(n * COLLECTION_BOOST, COLLECTION_BOOST_CAP);
+}
+
+function collectionWarmBoost(id: string, matched: BoostCollection[]): number {
+  let n = 0;
+  for (const c of matched) if (c.keySet.has(id)) n++;
+  return Math.min(n * COLLECTION_WARM_BOOST, COLLECTION_WARM_CAP);
 }
 // Minimum cosine similarity (BGE-small 384-dim space) before the nearest record's
 // stored answer is served instead of generating. Conservative on purpose: a wrong
@@ -318,9 +340,9 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
     return json({ ok: false, error: 'Semantic search is not configured on this deployment.' }, 503);
   }
 
-  // Collection members to favour when the question names turmeric or
-  // ashwagandha. Empty set = no herb named = no boost anywhere below.
-  const herbKeys = herbKeysFor(question);
+  // Collections to favour when the question names one of their topics.
+  // Empty array = no collection named = no boost anywhere below.
+  const matchedCollections = collectionsFor(question);
 
   // Ceiling against an accident or a loop, checked before anything is bought.
   //
@@ -420,10 +442,13 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
         // Media is excluded from the warm rung: a stored answer for a video is
         // not a good reuse target for a text question. The nearest TEXT record
         // above the threshold wins; skipping a media hit must not skip the rest.
-        // A herb-collection record gets a small ranking nudge, but the 0.72
+        // A collection member gets a small ranking nudge, but the 0.72
         // threshold is still checked on the raw similarity.
         const nearBest = (near as any[])
-          .map((n) => ({ ...n, rank: Number(n.sim) + (herbKeys.has(String(n.zotero_key)) ? HERB_WARM_BOOST : 0) }))
+          .map((n) => ({
+            ...n,
+            rank: Number(n.sim) + collectionWarmBoost(String(n.zotero_key), matchedCollections),
+          }))
           .filter((n) => !mediaOf(String(n.zotero_key)) && Number(n.sim) >= SEMANTIC_WARM_MIN)
           .sort((a, b) => b.rank - a.rank)[0];
         if (nearBest) {
@@ -446,21 +471,21 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
 
     // 2. Retrieve, with the pinned record first.
     const store = vectorStore(env);
-    // A herb question needs a wider candidate net: the boost can only promote
-    // collection records that were retrieved in the first place. Without a
-    // herb, the request is unchanged (top-K only).
-    const candidateCount = herbKeys.size
+    // A collection question needs a wider candidate net: the boost can only
+    // promote collection records that were retrieved in the first place.
+    // Without a matched collection, the request is unchanged (top-K only).
+    const candidateCount = matchedCollections.length
       ? Math.min(50, store.maxTopK)
       : Math.min(RETRIEVE_TOP_K, store.maxTopK);
     const [pinned, neighboursRaw] = await Promise.all([
       pinnedKey ? store.getByKey([pinnedKey]) : Promise.resolve([]),
       store.query(vector, candidateCount),
     ]);
-    const neighbours = herbKeys.size
+    const neighbours = matchedCollections.length
       ? [...neighboursRaw].sort(
           (a, b) =>
-            b.score + (herbKeys.has(b.id) ? HERB_BOOST : 0) -
-            (a.score + (herbKeys.has(a.id) ? HERB_BOOST : 0)),
+            b.score + collectionBoost(b.id, matchedCollections) -
+            (a.score + collectionBoost(a.id, matchedCollections)),
         )
       : neighboursRaw;
     // The pinned record is de-duplicated out of the neighbours rather than
