@@ -16,6 +16,10 @@
     <p id="mode-hint" class="text-sm text-neutral-500 dark:text-neutral-400">
       Keyword search matches titles, authors, tags and abstracts across all <span id="total-hint">items</span>.
     </p>
+    <label class="inline-flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300 sm:ml-auto">
+      <input id="f-media" type="checkbox" class="h-4 w-4 rounded border-teal-300 text-teal-800 focus:ring-teal-800">
+      Include media
+    </label>
   </div>
 
   <!-- Input -->
@@ -66,6 +70,7 @@
     <p id="count" class="text-sm text-neutral-600 dark:text-neutral-400">Loading library…</p>
     <p id="latency" class="text-xs text-neutral-400"></p>
   </div>
+  <p id="media-note" class="hidden -mt-4 text-xs text-neutral-500 dark:text-neutral-400"></p>
 
   <!-- Results -->
   <div id="results" class="space-y-4" aria-live="polite"></div>
@@ -79,11 +84,23 @@
     integration: 'Promote Integration',
   };
 
+  // Media classes carried by the lean index (mt). Keep in step with
+  // scripts/build-library-lean.mjs (mediaClass).
+  const MEDIA_LABELS = {
+    video: '🎬 Video',
+    audio: '🎧 Audio',
+    image: '🖼 Image',
+    slides: '📊 Slides',
+  };
+
   const state = {
     index: null,
     mode: 'keyword',
     loadingSemantic: false,
     semanticSource: '',
+    includeMedia: false,
+    mediaHidden: 0,
+    query: '',
   };
 
   const els = {
@@ -91,6 +108,8 @@
     results: document.getElementById('results'),
     count: document.getElementById('count'),
     latency: document.getElementById('latency'),
+    media: document.getElementById('f-media'),
+    mediaNote: document.getElementById('media-note'),
     pillar: document.getElementById('f-pillar'),
     collection: document.getElementById('f-collection'),
     year: document.getElementById('f-year'),
@@ -222,6 +241,11 @@
       return true;
     });
 
+    // Media is opt-in: count it always (so the notice can say it exists), hide
+    // it unless the toggle is on. Absent mt = a text record.
+    state.mediaHidden = pool.filter(({ idx }) => state.index.docs[idx].mt).length;
+    if (!state.includeMedia) pool = pool.filter(({ idx }) => !state.index.docs[idx].mt);
+
     pool.sort((a, b) => b.score - a.score || String(a.idx).localeCompare(String(b.idx)));
     return pool.slice(0, 60);
   }
@@ -234,11 +258,13 @@
         .map(({ idx, score }) => {
           const d = state.index.docs[idx];
           const pillar = d.p ? PILLAR_NAMES[d.p] || d.p : '';
+          const media = d.mt ? MEDIA_LABELS[d.mt] || d.mt : '';
           const link = d.d ? `https://doi.org/${escapeHtml(d.d)}` : escapeHtml(d.u || '');
           const matched = score > 0 ? `<span class="ml-auto text-xs text-teal-700 dark:text-teal-300">score ${score.toFixed(2)}</span>` : '';
           return `
           <article class="bg-white dark:bg-neutral-800 rounded-xl border border-teal-100 dark:border-neutral-700 p-5">
             <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
+              ${media ? `<span class="px-2 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">${escapeHtml(media)}</span>` : ''}
               ${pillar ? `<span class="px-2 py-1 rounded-full bg-teal-100 text-teal-800">${escapeHtml(pillar)}</span>` : ''}
               ${d.y ? `<span class="text-neutral-500">${escapeHtml(d.y)}</span>` : ''}
               ${d.j ? `<span class="text-neutral-400">• ${escapeHtml(d.j)}</span>` : ''}
@@ -259,11 +285,34 @@
     }
     els.count.textContent = `${results.length} result${results.length === 1 ? '' : 's'}${semantic ? ` (semantic, ${state.semanticSource || 'edge'})` : ''}`;
     els.latency.textContent = `${elapsedMs} ms`;
+    updateMediaNote();
+  }
+
+  /**
+   * Tell the reader media matched even when it is filtered out, with a one-click
+   * way to include it. The count comes from the index already in memory, so this
+   * costs no request.
+   */
+  function updateMediaNote() {
+    const n = state.mediaHidden;
+    if (!n || state.includeMedia || !state.query) {
+      els.mediaNote.classList.add('hidden');
+      els.mediaNote.innerHTML = '';
+      return;
+    }
+    els.mediaNote.classList.remove('hidden');
+    els.mediaNote.innerHTML = `${n} media result${n === 1 ? '' : 's'} included · <button id="media-show" type="button" class="underline hover:no-underline">show</button>`;
+    document.getElementById('media-show').addEventListener('click', () => {
+      els.media.checked = true;
+      state.includeMedia = true;
+      run();
+    });
   }
 
   let debounce;
   async function run() {
     const query = els.q.value.trim();
+    state.query = query;
     const t0 = performance.now();
 
     // The records arrive from R2 on first use; without them nothing can be scored.
@@ -377,6 +426,10 @@
     // The local 4.7 MB MiniLM index is fetched only if the edge is unreachable.
     document.getElementById('mode-semantic').addEventListener('click', () => setMode('semantic'));
     document.getElementById('mode-keyword').addEventListener('click', () => setMode('keyword'));
+    els.media.addEventListener('change', () => {
+      state.includeMedia = els.media.checked;
+      run();
+    });
 
     [els.pillar, els.collection, els.year, els.tag].forEach((el) => el.addEventListener('change', run));
     els.q.addEventListener('input', schedule);
