@@ -5,10 +5,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { ARTICLES, PILLARS, byPillar, type PillarKey } from '../data/articles';
 import { curation, pinsByKey } from '../data/pins';
 import Carousel from '../components/Carousel.astro';
-import ChipRail from '../components/ChipRail.astro';
 import HeroSearch from '../components/HeroSearch.astro';
 import AskPanel from '../components/AskPanel.astro';
 import LivePicks from '../components/LivePicks.astro';
+import ThemeGateway from '../components/ThemeGateway.astro';
 
 const pillarKeys: PillarKey[] = ['explore', 'evidence', 'innovation', 'integration'];
 
@@ -190,48 +190,40 @@ const pinnedCards = Array.from(pinsByKey.values())
   description="An open-access scholarly and educational repository of Santhigram Foundation, bridging classical Ayurvedic texts, clinical research and modern biomedical inquiry with clear academic provenance."
   ogImage="/api/assets/goal/WhatsApp-Image-2022-09-05-at-4.19.28-PM.jpeg"
 >
-  <!-- Hero: real logo, real tagline, real mission -->
-  <section class="bg-cream dark:bg-neutral-900 border-b border-teal-100 dark:border-neutral-700">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 text-center">
+  <!-- Hero: the artwork under a light ink wash, so the text is a subtle
+       overlay on the photo rather than a hard panel beside it. -->
+  <section class="relative overflow-hidden border-b border-teal-100 bg-forest dark:border-neutral-700">
+    <img
+      src="/themes/home-hero-alt.webp"
+      alt=""
+      aria-hidden="true"
+      class="absolute inset-0 h-full w-full object-cover object-[68%_100%] md:object-[41%_100%]"
+    />
+    <div class="absolute inset-0 bg-gradient-to-b from-ink/50 via-ink/20 to-ink/40"></div>
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 text-center">
       <img
-        src="/api/assets/goal/cropped-SANTHIGRAM-DIGITAL-LIBRARY-LOGO.png"
+        src="/brand/goal-logo-original.png"
         alt="Global Online Ayurveda Library (G.O.A.L.)"
-        class="mx-auto h-24 w-auto mb-8"
+        class="mx-auto h-10 sm:h-12 md:h-14 w-auto mb-2"
       />
-      <h1 class="serif text-3xl md:text-4xl lg:text-5xl font-bold text-ink dark:text-white mb-6">
+      <h1 class="serif text-[26px] leading-tight sm:text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-2">
         Global Online Ayurveda Library
       </h1>
-      <p class="text-copper-300 dark:text-copper-300 text-lg md:text-xl italic mb-3">
+      <p class="text-copper-200 text-sm sm:text-base md:text-lg italic mb-1">
         &#8216;Ekam Sat Vipra Bahuda Vadanti&#8217; &#8211; Rig Veda
       </p>
-      <p class="serif text-copper-300 dark:text-copper-300 text-lg md:text-xl italic mb-8">
+      <p class="serif text-copper-200 text-sm sm:text-base md:text-lg italic mb-3">
         &#8220;Truth is one and the wise call it by many names&#8221;
-      </p>
-      <p class="max-w-3xl mx-auto text-neutral-600 dark:text-neutral-300 text-lg leading-relaxed mb-10">
-        Bridging classical Ayurvedic knowledge, clinical practice, and modern biomedical science into a free,
-        globally accessible repository. Every collection, classification, and semantic discovery feature is guided by
-        <strong class="text-ink dark:text-white">human editorial curation</strong> and transparent source governance.
       </p>
 
       <!-- Instant search: results while you type, full search on submit -->
       <HeroSearch mediaCounts={mediaCounts} />
-      <p class="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
-        Semantic search understands meaning, not just keywords — try “digestive fire” or “inflammation”.
-      </p>
-</section>
-
-  <!-- Category rail: switches which editorial sections are shown -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
-    <ChipRail
-      chips={[
-        { label: 'All', value: 'all' },
-        { label: 'Classical', value: 'explore', hint: 'Texts' },
-        { label: 'Clinical', value: 'evidence', hint: 'Trials' },
-        { label: 'Research', value: 'innovation', hint: 'Computational' },
-        { label: 'Integration', value: 'integration', hint: 'Policy' },
-      ]}
-    />
+    </div>
   </section>
+
+  <!-- The four themes as destinations: each card opens its theme page, where
+       a permanent guide sits above the living collection. -->
+  <ThemeGateway />
 
   <!-- Monthly Highlights — exactly 8 items, 2 per pillar (GOAL Editorial 5.3).
        Pinned from /admin into the `monthly` slot; the curated set is the fallback
@@ -316,47 +308,10 @@ const pinnedCards = Array.from(pinsByKey.values())
     </div>
   </section>
 
-  <!-- Four Pillars -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-    <div class="mb-12">
-      <h2 class="serif text-2xl md:text-3xl font-bold text-ink dark:text-white mb-3">
-        The Library is organized into four themes
-      </h2>
-      <p class="text-neutral-600 dark:text-neutral-300">
-        Explore Ayurveda, Connect Evidence, Drive Innovation and Promote Integration — each with curated starting
-        collections.
-      </p>
-    </div>
-
-    <div class="grid gap-8 md:grid-cols-2">
-      {pillarKeys.map((key) => (
-        <a
-          href={PILLARS[key].route}
-          class="group block rounded-xl overflow-hidden border border-teal-100 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:shadow-lg transition-shadow"
-        >
-          <div class="aspect-[16/9] overflow-hidden bg-cream">
-            <img
-              src={PILLARS[key].image}
-              alt={PILLARS[key].name}
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              loading="lazy"
-            />
-          </div>
-          <div class="p-6">
-            <h3 class="serif text-xl font-bold text-ink dark:text-white mb-1 group-hover:text-teal-800 dark:group-hover:text-teal-300 transition-colors">
-              {PILLARS[key].name}
-            </h3>
-            <p class="text-sm text-teal-800 dark:text-teal-300 mb-3">{PILLARS[key].role}</p>
-            <p class="text-neutral-600 dark:text-neutral-300 text-sm leading-relaxed mb-4">{PILLARS[key].description}</p>
-            <span class="text-sm font-medium text-teal-800 dark:text-teal-300">
-              {byPillar(key).length} curated items in this collection &#8594;
-            </span>
-          </div>
-        </a>
-      ))}
-    </div>
-
-    <div class="mt-8 flex flex-wrap gap-4">
+  <!-- Governance entry points. The four themes already have their gateway at
+       the top of the page, so they are not repeated here. -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div class="flex flex-wrap gap-4">
       <a
         href="/about/"
         class="inline-flex items-center px-6 py-3 rounded-lg bg-teal-800 hover:bg-teal-700 text-white font-medium transition-colors"
@@ -369,7 +324,6 @@ const pinnedCards = Array.from(pinsByKey.values())
       >
         Editorial Process
       </a>
-      <a
       <a
         href="/admin/"
         class="inline-flex items-center px-6 py-3 rounded-lg border border-copper-300 text-copper-700 dark:text-copper-300 dark:border-neutral-700 font-medium hover:bg-copper-50 dark:hover:bg-neutral-700"

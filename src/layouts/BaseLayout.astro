@@ -1,5 +1,6 @@
 ---
 import AskAiLink from "../components/AskAiLink.astro";
+import RotatingPlaceholder from "../components/RotatingPlaceholder.astro";
 export interface Props {
   title: string;
   description?: string;
@@ -8,6 +9,28 @@ export interface Props {
 
 const { title, description = 'Global Online Ayurveda Library (G.O.A.L.) — an open-access scholarly repository of Santhigram Foundation', ogImage } = Astro.props;
 const siteUrl = Astro.site?.toString() || 'https://ayurvedalibrary.org';
+
+// Primary navigation: the four themes stay visible as the main destinations,
+// the reference pages are grouped behind "More".
+const ICON_PATHS: Record<string, string> = {
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  bulb: '<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
+  layers: '<path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+};
+const NAV_THEMES = [
+  { href: '/explore-ayurveda/', label: 'Explore', icon: 'book' },
+  { href: '/connect/', label: 'Evidence', icon: 'chart' },
+  { href: '/innovation/', label: 'Innovation', icon: 'bulb' },
+  { href: '/promote/', label: 'Integration', icon: 'layers' },
+];
+const NAV_MORE = [
+  { href: '/archive/', label: 'Archive' },
+  { href: '/about/', label: 'About' },
+  { href: '/governance/', label: 'Governance' },
+  { href: '/team/', label: 'Team' },
+  { href: '/contact/', label: 'Contact' },
+];
 ---
 
 <!DOCTYPE html>
@@ -41,6 +64,14 @@ const siteUrl = Astro.site?.toString() || 'https://ayurvedalibrary.org';
     } else {
       document.documentElement.classList.remove('dark');
     }
+    // The toggle is handled here, by delegation, so it works from the first
+    // paint instead of waiting for the bundled module script at the end of body.
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('#theme-toggle') : null;
+      if (!btn) return;
+      var dark = document.documentElement.classList.toggle('dark');
+      localStorage.theme = dark ? 'dark' : 'light';
+    });
   </script>
   <style is:inline>
     :root { --brand: #af6e5a; --copper: #d3a691; --ink: #020101; }
@@ -65,70 +96,99 @@ const siteUrl = Astro.site?.toString() || 'https://ayurvedalibrary.org';
       // story — there is no client-side router to follow.
       function send() {
         var w = window.innerWidth || 0;
-        var bucket = w < 640 ? phone : w < 1024 ? tablet : desktop;
+        var bucket = w < 640 ? 'phone' : w < 1024 ? 'tablet' : 'desktop';
         var body = JSON.stringify({
           path: location.pathname,
-          referrer: document.referrer ? new URL(document.referrer).host : ,
+          referrer: document.referrer ? new URL(document.referrer).host : '',
           bucket: bucket,
-          lang: navigator.language || ,
+          lang: navigator.language || '',
         });
         // sendBeacon survives the page going away, which a fetch on unload does not.
         if (navigator.sendBeacon) {
-          navigator.sendBeacon(/api/analytics, new Blob([body], { type: application/json }));
+          navigator.sendBeacon('/api/analytics', new Blob([body], { type: 'application/json' }));
         } else {
-          fetch(/api/analytics, { method: POST, body: body, headers: { Content-Type: application/json }, keepalive: true });
+          fetch('/api/analytics', { method: 'POST', body: body, headers: { 'Content-Type': 'application/json' }, keepalive: true });
         }
       }
-      if (document.readyState === complete) send();
-      else window.addEventListener(load, send);
+      if (document.readyState === 'complete') send();
+      else window.addEventListener('load', send);
     })();
   </script>
 <body class="bg-cream dark:bg-neutral-900 text-ink dark:text-neutral-100 min-h-screen flex flex-col">
   <!-- Header -->
-  <header class="border-b border-teal-100 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+  <header class="relative z-40 border-b border-teal-100 dark:border-neutral-700 bg-white dark:bg-neutral-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-20 gap-4">
         <a href="/" class="flex items-center gap-3 shrink-0">
-          <img src="/api/assets/goal/cropped-SANTHIGRAM-DIGITAL-LIBRARY-LOGO.png" alt="Global Online Ayurveda Library" class="h-12 w-auto" />
+          <img src="/brand/goal-logo-original.png" alt="Global Online Ayurveda Library" class="h-12 w-auto" />
           <span class="hidden sm:block leading-tight">
             <span class="block font-bold text-teal-800 text-lg serif">G.O.A.L</span>
-            <span class="block text-[11px] text-neutral-500 dark:text-neutral-400">Santhigram Foundation</span>
+            <span class="block text-[11px] whitespace-nowrap text-neutral-500 dark:text-neutral-400">Santhigram Foundation</span>
           </span>
         </a>
 
-        <nav class="hidden lg:flex items-center gap-6 text-sm font-medium" aria-label="Primary">
-          <a href="/explore-ayurveda/" class="hover:text-teal-800 transition-colors">Explore Ayurveda</a>
-          <a href="/connect/" class="hover:text-teal-800 transition-colors">Connect Evidence</a>
-          <a href="/innovation/" class="hover:text-teal-800 transition-colors">Drive Innovation</a>
-          <a href="/promote/" class="hover:text-teal-800 transition-colors">Promote Integration</a>
-          <a href="/archive/" class="hover:text-teal-800 transition-colors">Archive</a>
-          <a href="/about/" class="hover:text-teal-800 transition-colors">About</a>
-          <a href="/contact/" class="hover:text-teal-800 transition-colors">Contact</a>
+        <nav class="hidden lg:flex items-center gap-1 text-sm font-medium" aria-label="Primary">
+          {NAV_THEMES.map((t) => (
+            <a
+              href={t.href}
+              class="inline-flex items-center gap-1.5 rounded-full border border-transparent px-3 py-2 text-teal-900 transition-colors hover:border-teal-100 hover:bg-teal-50 dark:text-teal-200 dark:hover:border-neutral-700 dark:hover:bg-neutral-800"
+            >
+              <svg class="h-4 w-4 text-teal-700 dark:text-teal-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={ICON_PATHS[t.icon]} />
+              {t.label}
+            </a>
+          ))}
+
+          <div class="group relative" data-more>
+            <button type="button" aria-expanded="false" class="flex min-h-[44px] cursor-pointer items-center gap-1 rounded-full px-3 py-2 text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800">
+              More
+              <svg class="h-3.5 w-3.5 transition-transform group-hover:rotate-180 group-data-[open]:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="invisible absolute right-0 top-full z-30 w-48 rounded-xl border border-teal-100 bg-white p-1.5 opacity-0 shadow-lg transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 group-data-[open]:visible group-data-[open]:opacity-100 dark:border-neutral-700 dark:bg-neutral-800">
+              {NAV_MORE.map((m) => (
+                <a href={m.href} class="block rounded-lg px-3 py-2.5 text-sm text-neutral-700 hover:bg-teal-50 hover:text-teal-800 dark:text-neutral-200 dark:hover:bg-neutral-700 dark:hover:text-teal-200">
+                  {m.label}
+                </a>
+              ))}
+            </div>
+          </div>
         </nav>
 
         <div class="flex items-center gap-2">
-          <a href="/search/" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-teal-800 text-white text-sm font-medium hover:bg-teal-700 transition-colors">
+          <a href="/search/" class="inline-flex items-center gap-2 px-4 py-3 rounded-md bg-teal-800 text-white text-sm font-medium hover:bg-teal-700 transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             Search
           </a>
-          <button id="theme-toggle" class="p-2 rounded-md text-neutral-500 hover:bg-teal-50 dark:hover:bg-neutral-700 transition-colors" aria-label="Toggle dark mode">
+          <button id="theme-toggle" class="p-3 rounded-md text-neutral-500 hover:bg-teal-50 dark:hover:bg-neutral-700 transition-colors" aria-label="Toggle dark mode">
             <svg class="sun hidden dark:block w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
             <svg class="moon block dark:hidden w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Mobile nav -->
-      <nav class="lg:hidden flex flex-wrap gap-x-4 gap-y-1 pb-3 text-xs text-neutral-600 dark:text-neutral-300" aria-label="Primary mobile">
-        <a href="/explore-ayurveda/">Explore</a>
-        <a href="/connect/">Evidence</a>
-        <a href="/innovation/">Innovation</a>
-        <a href="/promote/">Integration</a>
-        <a href="/archive/">Archive</a>
-        <a href="/about/">About</a>
-        <a href="/governance/">Governance</a>
-        <a href="/team/">Team</a>
-        <a href="/contact/">Contact</a>
+      <!-- Mobile nav: the four themes stay prominent; the reference pages are
+           grouped behind More, which opens on hover as well as tap. -->
+      <nav class="lg:hidden flex flex-wrap items-center gap-x-1 gap-y-0 pb-1 text-neutral-600 dark:text-neutral-300" aria-label="Primary mobile">
+        {NAV_THEMES.map((t) => (
+          <a
+            href={t.href}
+            class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border border-teal-100 bg-teal-50/60 px-3 text-sm font-semibold text-teal-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-teal-200"
+          >
+            {t.label}
+          </a>
+        ))}
+        <div class="group relative" data-more>
+          <button type="button" aria-expanded="false" class="inline-flex min-h-[44px] cursor-pointer items-center gap-1 whitespace-nowrap px-2 text-sm">
+            More
+            <svg class="h-3 w-3 transition-transform group-hover:rotate-180 group-data-[open]:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="invisible absolute right-0 top-full z-30 w-44 rounded-xl border border-teal-100 bg-white p-1 opacity-0 shadow-lg transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 group-data-[open]:visible group-data-[open]:opacity-100 dark:border-neutral-700 dark:bg-neutral-800">
+            {NAV_MORE.map((m) => (
+              <a href={m.href} class="flex min-h-[44px] items-center rounded-lg px-3 text-sm text-neutral-700 hover:bg-teal-50 hover:text-teal-800 dark:text-neutral-200 dark:hover:bg-neutral-700 dark:hover:text-teal-200">
+                {m.label}
+              </a>
+            ))}
+          </div>
+        </div>
       </nav>
     </div>
   </header>
@@ -145,7 +205,7 @@ const siteUrl = Astro.site?.toString() || 'https://ayurvedalibrary.org';
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid gap-10 md:grid-cols-3">
       <div>
         <div class="flex items-center gap-3 mb-4">
-          <img src="/api/assets/goal/cropped-SANTHIGRAM-DIGITAL-LIBRARY-LOGO.png" alt="G.O.A.L" class="h-10 w-auto" />
+          <img src="/brand/goal-logo-original.png" alt="G.O.A.L" class="h-10 w-auto" />
           <span class="font-bold text-white serif">Global Online Ayurveda Library (G.O.A.L.)</span>
         </div>
         <p class="text-sm leading-relaxed">
@@ -156,7 +216,7 @@ const siteUrl = Astro.site?.toString() || 'https://ayurvedalibrary.org';
 
       <div>
         <h2 class="text-white font-semibold mb-3 text-sm uppercase tracking-wide">Navigate</h2>
-        <ul class="space-y-2 text-sm">
+        <ul class="space-y-1 text-sm [&_a]:inline-block [&_a]:py-1">
           <li><a href="/about/" class="hover:text-copper">About & Governance</a></li>
           <li><a href="/contact/" class="hover:text-copper">Contact Us</a></li>
           <li><a href="/privacy-policy/" class="hover:text-copper">Privacy Policy</a></li>
@@ -180,18 +240,24 @@ const siteUrl = Astro.site?.toString() || 'https://ayurvedalibrary.org';
       </div>
     </div>
   </footer>
-
-  <script>
-    const themeToggle = document.getElementById('theme-toggle');
-    themeToggle?.addEventListener('click', () => {
-      if (document.documentElement.classList.contains('dark')) {
-        document.documentElement.classList.remove('dark');
-        localStorage.theme = 'light';
-      } else {
-        document.documentElement.classList.add('dark');
-        localStorage.theme = 'dark';
-      }
-    });
+  <RotatingPlaceholder />
+  <script is:inline>
+    (function () {
+      document.querySelectorAll('[data-more]').forEach(function (wrap) {
+        var btn = wrap.querySelector('button');
+        if (!btn) return;
+        function close() {
+          wrap.removeAttribute('data-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+        btn.addEventListener('click', function () {
+          var open = wrap.toggleAttribute('data-open');
+          btn.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) close(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+      });
+    })();
   </script>
 </body>
 </html>

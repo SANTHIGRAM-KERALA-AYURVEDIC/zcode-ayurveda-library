@@ -1,0 +1,82 @@
+---
+import type { ThemeGuide } from '../data/themes';
+
+interface Props {
+  guide: ThemeGuide;
+}
+
+const { guide } = Astro.props;
+---
+
+<!--
+  The permanent editorial layer of a theme page. Every card is a real link into
+  the library search, so this is orientation rather than decoration; the library
+  list below it is the part that changes as records are added.
+-->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
+  <div class="max-w-3xl">
+    <p class="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-copper-500 dark:text-copper-300">
+      {guide.eyebrow}
+    </p>
+    <h2 class="serif text-2xl md:text-3xl font-bold text-ink dark:text-white">{guide.heading}</h2>
+    <p class="mt-3 leading-relaxed text-neutral-600 dark:text-neutral-300">{guide.lead}</p>
+  </div>
+
+  <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {guide.cards.map((card) => (
+      <a
+        href={card.href}
+        class="group flex flex-col overflow-hidden rounded-2xl border border-teal-100 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:border-teal-200 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 dark:border-neutral-700 dark:bg-neutral-800 dark:focus-visible:ring-teal-300 dark:focus-visible:ring-offset-neutral-900 motion-reduce:transform-none motion-reduce:transition-none"
+      >
+        <div class="relative aspect-[16/10] overflow-hidden bg-cream dark:bg-neutral-900">
+          {card.image ? (
+            <img
+              src={card.image}
+              alt={card.imageAlt || ''}
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
+            />
+          ) : (
+            <div
+              class="grid h-full w-full place-items-center"
+              style={`background:${card.placeholder?.gradient || 'linear-gradient(135deg, #00606c 0%, #133831 100%)'}`}
+              aria-hidden="true"
+            >
+              <svg
+                width="56"
+                height="56"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                {card.placeholder?.icon === 'star' && <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />}
+                {card.placeholder?.icon === 'document' && <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M16 13H8M16 17H8M10 9H8" /></>}
+                {card.placeholder?.icon === 'bulb' && <><path d="M9 18h6M10 22h4" /><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" /></>}
+                {card.placeholder?.icon === 'shield' && <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" /></>}
+                {card.placeholder?.icon === 'scroll' && <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>}
+                {card.placeholder?.icon === 'route' && <><circle cx="6" cy="19" r="3" /><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" /><circle cx="18" cy="5" r="3" /></>}
+                {card.placeholder?.icon === 'people' && <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>}
+              </svg>
+            </div>
+          )}
+        </div>
+
+        <div class="flex flex-1 flex-col p-5">
+          <h3 class="serif text-lg font-bold leading-snug text-copper-700 dark:text-copper-300">{card.title}</h3>
+          <p class="mt-2 flex-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{card.text}</p>
+          <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-teal-800 dark:text-teal-300">
+            Read more
+            <span
+              aria-hidden="true"
+              class="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
+            >&#8594;</span>
+          </span>
+        </div>
+      </a>
+    ))}
+  </div>
+</section>

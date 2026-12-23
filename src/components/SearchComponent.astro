@@ -24,14 +24,15 @@
     <input
       id="q"
       type="search"
-      placeholder='Search papers, topics, or authors — try "digestive fire"'
-      class="w-full px-5 py-4 pl-12 pr-32 text-lg rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-ink dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-800"
+      data-rotate-placeholder="Ashwagandha|Prakriti|Charaka Samhita|clinical trials|digestive fire"
+      placeholder="Search the library…"
+      class="w-full py-4 pl-12 pr-4 sm:pr-32 text-base sm:text-lg rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-ink dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-800"
       autocomplete="off"
     />
-    <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <svg class="absolute left-4 top-7 sm:top-1/2 -translate-y-1/2 w-5 h-5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
     </svg>
-    <button id="search-all" type="button" class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-teal-800 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-900 dark:bg-teal-700 dark:hover:bg-teal-600">
+    <button id="search-all" type="button" class="mt-2 w-full rounded-lg bg-teal-800 px-3 py-3 text-sm font-medium text-white hover:bg-teal-900 dark:bg-teal-700 dark:hover:bg-teal-600 sm:absolute sm:right-2 sm:top-1/2 sm:mt-0 sm:w-auto sm:-translate-y-1/2 sm:py-1.5">
       Search all
     </button>
   </div>

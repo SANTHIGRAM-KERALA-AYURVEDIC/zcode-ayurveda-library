@@ -1,28 +1,5 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { PILLARS, byPillar, type PillarKey } from '../data/articles';
-import ArticleList from '../components/ArticleList.astro';
-
-const pillar: PillarKey = 'innovation';
-const meta = PILLARS[pillar];
-const items = byPillar(pillar);
+import ThemePage from '../components/ThemePage.astro';
 ---
 
-<BaseLayout title={`${meta.name} — Global Online Ayurveda Library`} description={meta.description}>
-  <section class="relative">
-    <div class="absolute inset-0">
-      <img src={meta.image} alt="" class="w-full h-full object-cover" aria-hidden="true" />
-      <div class="absolute inset-0 bg-ink/70"></div>
-    </div>
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-white">
-      <p class="text-sm uppercase tracking-widest text-copper-300 mb-3">{meta.role}</p>
-      <h1 class="serif text-3xl md:text-4xl lg:text-5xl font-bold mb-5">{meta.name}</h1>
-      <p class="max-w-3xl text-lg text-neutral-200 leading-relaxed">{meta.description}</p>
-      <p class="mt-4 text-neutral-300">{items.length} curated items</p>
-    </div>
-  </section>
-
-  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-    <ArticleList items={items} />
-  </div>
-</BaseLayout>
+<ThemePage pillar="innovation" />

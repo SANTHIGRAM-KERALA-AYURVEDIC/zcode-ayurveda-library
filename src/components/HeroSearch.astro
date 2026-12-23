@@ -24,7 +24,7 @@ interface Props {
   mediaCounts?: { k: string; v: number }[];
 }
 
-const { placeholder = 'Search papers, topics, or authors…', limit = 6, mediaCounts = [] } = Astro.props;
+const { placeholder = 'Search the library…', limit = 6, mediaCounts = [] } = Astro.props;
 
 // Entry points into the media part of the collection. Each links to the search
 // page with the media filter already applied.
@@ -44,12 +44,13 @@ const MEDIA_LABELS: Record<string, string> = {
       name="q"
       type="search"
       autocomplete="off"
+      data-rotate-placeholder="Ashwagandha|Prakriti|Charaka Samhita|clinical trials|digestive fire"
       placeholder={placeholder}
-      class="flex-1 px-5 py-4 text-lg rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-ink dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-800"
+      class="flex-1 px-4 sm:px-5 py-3 text-base sm:text-lg rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-ink dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-800"
     />
     <button
       type="submit"
-      class="px-8 py-4 rounded-lg bg-teal-800 hover:bg-teal-700 text-white font-medium transition-colors"
+      class="px-8 py-3 rounded-lg bg-teal-800 hover:bg-teal-700 text-white font-medium transition-colors"
     >
       Search
     </button>
@@ -66,8 +67,8 @@ const MEDIA_LABELS: Record<string, string> = {
 </form>
 
 {mediaCounts.length > 0 && (
-  <div class="mx-auto mt-4 flex max-w-2xl flex-wrap items-center justify-center gap-2">
-    <span class="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+  <div class="mx-auto mt-4 flex max-w-2xl flex-nowrap items-center justify-start gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:pb-0">
+    <span class="text-xs font-semibold uppercase tracking-wide text-neutral-200">
       Media
     </span>
     {mediaCounts.map((m) => (
@@ -79,7 +80,7 @@ const MEDIA_LABELS: Record<string, string> = {
         <span class="rounded-full bg-white/70 px-1.5 text-[10px] dark:bg-black/30">{m.v}</span>
       </a>
     ))}
-    <a href="/search/" class="text-xs font-medium text-teal-800 underline-offset-2 hover:underline dark:text-teal-300">
+    <a href="/search/" class="text-xs font-medium text-teal-200 underline-offset-2 hover:underline">
       search all →
     </a>
   </div>
