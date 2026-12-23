@@ -177,7 +177,7 @@ const pinnedCards = Array.from(pinsByKey.values())
       badge: 'Editor pick',
       meta: [rec.y ? String(rec.y) : '', rec.j || ''].filter(Boolean),
       provenance: pin.addedBy || 'G.O.A.L. Editorial Team',
-      impact: pin.impact || rec.b || '',
+      impact: (pin.impact || rec.b || '').slice(0, 240),
       href: rec.d ? `https://doi.org/${rec.d}` : rec.u || '#',
       cta: rec.d ? 'View DOI' : 'View source',
     };
