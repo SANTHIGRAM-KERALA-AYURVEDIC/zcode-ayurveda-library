@@ -1,5 +1,6 @@
 ---
 import type { ThemeGuide } from '../data/themes';
+import { assetUrl } from '../data/assets';
 
 interface Props {
   guide: ThemeGuide;
@@ -31,7 +32,7 @@ const { guide } = Astro.props;
         <div class="relative aspect-[16/10] overflow-hidden bg-cream dark:bg-neutral-900">
           {card.image ? (
             <img
-              src={card.image}
+              src={assetUrl(card.image)}
               alt={card.imageAlt || ''}
               loading="lazy"
               decoding="async"

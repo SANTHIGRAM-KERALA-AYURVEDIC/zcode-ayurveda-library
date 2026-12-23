@@ -9,6 +9,7 @@ import HeroSearch from '../components/HeroSearch.astro';
 import AskPanel from '../components/AskPanel.astro';
 import LivePicks from '../components/LivePicks.astro';
 import ThemeGateway from '../components/ThemeGateway.astro';
+import { assetUrl } from '../data/assets';
 
 const pillarKeys: PillarKey[] = ['explore', 'evidence', 'innovation', 'integration'];
 
@@ -194,7 +195,7 @@ const pinnedCards = Array.from(pinsByKey.values())
        overlay on the photo rather than a hard panel beside it. -->
   <section class="relative overflow-hidden border-b border-teal-100 bg-forest dark:border-neutral-700">
     <img
-      src="/themes/home-hero-alt.webp"
+      src={assetUrl('/api/assets/goal/themes/home-hero-alt.webp')}
       alt=""
       aria-hidden="true"
       class="absolute inset-0 h-full w-full object-cover object-[68%_100%] md:object-[41%_100%]"
@@ -202,7 +203,7 @@ const pinnedCards = Array.from(pinsByKey.values())
     <div class="absolute inset-0 bg-gradient-to-b from-ink/50 via-ink/20 to-ink/40"></div>
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12 text-center">
       <img
-        src="/brand/goal-logo-original.png"
+        src={assetUrl('/api/assets/goal/brand/goal-logo-original.png')}
         alt="Global Online Ayurveda Library (G.O.A.L.)"
         class="mx-auto h-10 sm:h-12 md:h-14 w-auto mb-2"
       />
