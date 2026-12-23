@@ -484,6 +484,8 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     draftImage: null as null | { blob: Blob; ext: string; url: string; saved: number },
     /** Applied draft images per record, uploaded to R2 only on publish. */
     pendingImages: new Map<string, { blob: Blob; ext: string; url: string }>(),
+    /** True only when the curation pins actually loaded; never save over a failed load. */
+    pinsLoaded: false,
     users: [] as any[],
     /** Audit rows as fetched, so the category filter re-renders without a refetch. */
     audit: [] as any[],
@@ -748,12 +750,22 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
       const res = await fetch('/api/curation/load');
       if (res.ok) {
         const data = await res.json();
-        (data.pins || []).forEach((p: Pin) => state.pins.set(p.key, p));
-        (data.settings || []).forEach((s: { slot: string; per_year: number }) => {
-          state.settings[s.slot] = s.perYear;
-        });
+        if (data.configured === false) {
+          // The API answers 200 with configured:false when a table is missing.
+          // Saving from an empty pin set would delete every stored pin.
+          state.pinsLoaded = false;
+          els.saveMsg!.textContent = `Curation did not load: ${data.error || 'the editorial database is not configured'}. Saving is disabled until it loads.`;
+        } else {
+          state.pinsLoaded = true;
+          (data.pins || []).forEach((p: Pin) => state.pins.set(p.key, p));
+          (data.settings || []).forEach((s: { slot: string; per_year: number }) => {
+            state.settings[s.slot] = s.perYear;
+          });
+        }
+      } else {
+        state.pinsLoaded = false;
       }
-    } catch { /* start empty */ }
+    } catch { state.pinsLoaded = false; /* start empty */ }
 
     // Post dates and statuses are a separate endpoint; their absence is normal.
     try {
@@ -814,6 +826,10 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
   async function saveCuration() {
     if (state.me && state.me.role !== 'admin' && state.me.role !== 'curator') {
       say('Your role is read-only.');
+      return;
+    }
+    if (!state.pinsLoaded) {
+      say('Curation did not load. Reload the page before saving, or the save could erase stored pins.');
       return;
     }
     if (!state.pins.size) {

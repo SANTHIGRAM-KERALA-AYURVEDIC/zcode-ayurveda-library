@@ -56,50 +56,56 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     }
 
     let settings: { slot: string; perYear: number }[] = [];
-    if (useNeon && neonUrl) {
-      const sql = neonClient(neonUrl);
-      const rows = await sql`SELECT slot, per_year FROM carousel_settings`;
-      settings = (rows as { slot: string; per_year: number }[]).map((r) => ({
-        slot: r.slot,
-        perYear: Number(r.per_year),
-      }));
-    } else {
-      settings = (await env.DB.prepare(`SELECT slot, per_year FROM carousel_settings`)
-        .all<{ slot: string; per_year: number }>().then((r) => r.results || []))
-        .map((r) => ({ slot: r.slot, perYear: Number(r.per_year) }));
-    }
+    try {
+      if (useNeon && neonUrl) {
+        const sql = neonClient(neonUrl);
+        const rows = await sql`SELECT slot, per_year FROM carousel_settings`;
+        settings = (rows as { slot: string; per_year: number }[]).map((r) => ({
+          slot: r.slot,
+          perYear: Number(r.per_year),
+        }));
+      } else {
+        settings = (await env.DB.prepare(`SELECT slot, per_year FROM carousel_settings`)
+          .all<{ slot: string; per_year: number }>().then((r) => r.results || []))
+          .map((r) => ({ slot: r.slot, perYear: Number(r.per_year) }));
+      }
+    } catch { /* a secondary table must not take the pins down with it */ }
 
     let collections: any[] = [];
-    if (useNeon && neonUrl) {
-      const sql: any = neonClient(neonUrl);
-      const result = await sql`
-        SELECT c.id, c.title, c.description, c.visibility, c.created_by, c.updated_at,
-               (SELECT COUNT(*) FROM collection_items ci WHERE ci.collection_id = c.id) AS item_count
-        FROM collections c ORDER BY c.updated_at DESC
-      `;
-      collections = (result as any[]);
-    } else {
-      collections = await env.DB.prepare(
-        `SELECT c.id, c.title, c.description, c.visibility, c.created_by, c.updated_at,
-                (SELECT COUNT(*) FROM collection_items ci WHERE ci.collection_id = c.id) AS item_count
-               FROM collections c ORDER BY c.updated_at DESC`,
-      ).all<{ email: string; display_name: string; role: string; active: number; last_login_at: string | null }>().then((r) => r.results || []);
-    }
+    try {
+      if (useNeon && neonUrl) {
+        const sql: any = neonClient(neonUrl);
+        const result = await sql`
+          SELECT c.id, c.title, c.description, c.visibility, c.created_by, c.updated_at,
+                 (SELECT COUNT(*) FROM collection_items ci WHERE ci.collection_id = c.id) AS item_count
+          FROM collections c ORDER BY c.updated_at DESC
+        `;
+        collections = (result as any[]);
+      } else {
+        collections = await env.DB.prepare(
+          `SELECT c.id, c.title, c.description, c.visibility, c.created_by, c.updated_at,
+                  (SELECT COUNT(*) FROM collection_items ci WHERE ci.collection_id = c.id) AS item_count
+                 FROM collections c ORDER BY c.updated_at DESC`,
+        ).all<{ email: string; display_name: string; role: string; active: number; last_login_at: string | null }>().then((r) => r.results || []);
+      }
+    } catch { /* an older collections schema is not a reason to lose the pins */ }
 
     let usersList: { email: string; display_name: string; role: string; active: number; last_login_at: string | null }[] = [];
-    if (useNeon && neonUrl) {
-      const sql: any = neonClient(neonUrl);
-      const result = await sql`
-        SELECT email, display_name, role, active, last_login_at
-        FROM users ORDER BY created_at ASC
-      `;
-      usersList = (result as { email: string; display_name: string; role: string; active: number; last_login_at: string | null }[]) || [];
-    } else {
-      usersList = await env.DB.prepare(
-        `SELECT email, display_name, role, active, last_login_at
-               FROM users ORDER BY created_at ASC`,
-      ).all<{ email: string; display_name: string; role: string; active: number; last_login_at: string | null }>().then((r) => r.results || []);
-    }
+    try {
+      if (useNeon && neonUrl) {
+        const sql: any = neonClient(neonUrl);
+        const result = await sql`
+          SELECT email, display_name, role, active, last_login_at
+          FROM users ORDER BY created_at ASC
+        `;
+        usersList = (result as { email: string; display_name: string; role: string; active: number; last_login_at: string | null }[]) || [];
+      } else {
+        usersList = await env.DB.prepare(
+          `SELECT email, display_name, role, active, last_login_at
+                 FROM users ORDER BY created_at ASC`,
+        ).all<{ email: string; display_name: string; role: string; active: number; last_login_at: string | null }>().then((r) => r.results || []);
+      }
+    } catch { /* labels fall back to the editorial team */ }
 
     const labelBy = new Map(usersList.map((u) => [u.email, u.display_name]));
     const fallback = 'G.O.A.L. Editorial Team';
