@@ -89,7 +89,7 @@ const PILLAR_IMAGE: Record<string, string> = {
             <div class="mt-2 min-h-12 border-l-2 border-teal-200 pl-3 dark:border-neutral-600">
               <p class="line-clamp-3 text-xs text-neutral-600 dark:text-neutral-300" set:html={formatFindings(c.findings)}></p>
             </div>
-          ) : (c.impact ? <p class="mt-2 min-h-12 text-sm text-neutral-600 dark:text-neutral-300">{c.impact}</p> : null)}
+          ) : (c.impact ? <p class="mt-2 min-h-12 line-clamp-3 text-sm text-neutral-600 dark:text-neutral-300">{c.impact}</p> : null)}
           {c.provenance && (
             <p class="mt-2 text-xs italic text-copper-700 dark:text-copper-300">{c.provenance}</p>
           )}
@@ -142,7 +142,7 @@ const PILLAR_IMAGE: Record<string, string> = {
         ${c.findings ? `
         <div class="mt-2 min-h-12 border-l-2 border-teal-200 pl-3 dark:border-neutral-600">
           <p class="line-clamp-3 text-xs text-neutral-600 dark:text-neutral-300">${esc(c.findings).replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>').replace(/\\*([^*]+)\\*/g, '<em>$1</em>')}</p>
-        </div>` : (c.impact ? `<p class="mt-2 min-h-12 text-sm text-neutral-600 dark:text-neutral-300">${esc(c.impact)}</p>` : '')}
+        </div>` : (c.impact ? `<p class="mt-2 min-h-12 line-clamp-3 text-sm text-neutral-600 dark:text-neutral-300">${esc(c.impact)}</p>` : '')}
         <p class="mt-2 text-xs italic text-copper-700 dark:text-copper-300">${esc(c.provenance)}</p>
         ${c.reviewedByLabel ? `<p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-teal-800 dark:text-teal-300">Editor reviewed</p>` : ''}
         <div class="mt-auto pt-3 flex flex-col gap-2">
