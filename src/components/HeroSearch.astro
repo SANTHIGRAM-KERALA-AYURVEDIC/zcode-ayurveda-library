@@ -20,9 +20,20 @@ interface Props {
   placeholder?: string;
   /** How many matches to show in the panel. */
   limit?: number;
+  /** Media counts per class (video/audio/image/slides), from the library. */
+  mediaCounts?: { k: string; v: number }[];
 }
 
-const { placeholder = 'Search papers, topics, or authors…', limit = 6 } = Astro.props;
+const { placeholder = 'Search papers, topics, or authors…', limit = 6, mediaCounts = [] } = Astro.props;
+
+// Entry points into the media part of the collection. Each links to the search
+// page with the media filter already applied.
+const MEDIA_LABELS: Record<string, string> = {
+  video: '🎬 Videos',
+  audio: '🎧 Audio',
+  image: '🖼 Images',
+  slides: '📊 Slides',
+};
 ---
 
 <form id="hero-search" action="/search/" method="get" class="relative max-w-2xl mx-auto" role="search">
@@ -53,6 +64,26 @@ const { placeholder = 'Search papers, topics, or authors…', limit = 6 } = Astr
   >
   </div>
 </form>
+
+{mediaCounts.length > 0 && (
+  <div class="mx-auto mt-4 flex max-w-2xl flex-wrap items-center justify-center gap-2">
+    <span class="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+      Media
+    </span>
+    {mediaCounts.map((m) => (
+      <a
+        href={`/search/?media=${m.k}`}
+        class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-900/40"
+      >
+        {MEDIA_LABELS[m.k] || m.k}
+        <span class="rounded-full bg-white/70 px-1.5 text-[10px] dark:bg-black/30">{m.v}</span>
+      </a>
+    ))}
+    <a href="/search/" class="text-xs font-medium text-teal-800 underline-offset-2 hover:underline dark:text-teal-300">
+      search all →
+    </a>
+  </div>
+)}
 
 <script is:inline>
   (function () {

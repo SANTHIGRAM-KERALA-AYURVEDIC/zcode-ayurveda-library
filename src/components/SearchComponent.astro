@@ -16,10 +16,6 @@
     <p id="mode-hint" class="text-sm text-neutral-500 dark:text-neutral-400">
       Keyword search matches titles, authors, tags and abstracts across all <span id="total-hint">items</span>.
     </p>
-    <label class="inline-flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-300 sm:ml-auto">
-      <input id="f-media" type="checkbox" class="h-4 w-4 rounded border-teal-300 text-teal-800 focus:ring-teal-800">
-      Include media
-    </label>
   </div>
 
   <!-- Input -->
@@ -68,6 +64,25 @@
     </div>
   </div>
 
+  <!-- Media: a first-class, opt-in part of the collection -->
+  <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/40 dark:bg-amber-950/20">
+    <div class="flex flex-wrap items-center gap-3">
+      <span class="text-2xl" aria-hidden="true">🎬</span>
+      <div class="min-w-0">
+        <p class="text-sm font-semibold text-ink dark:text-white">Media in the library</p>
+        <p class="text-xs text-neutral-600 dark:text-neutral-300">
+          Videos, podcasts, slide decks and images from Zotero<span id="media-total"></span>.
+        </p>
+      </div>
+      <label class="ml-auto inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink dark:text-white">
+        <input id="f-media" type="checkbox" class="peer sr-only">
+        <span class="relative h-6 w-11 rounded-full bg-neutral-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-amber-600 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-500 dark:bg-neutral-600"></span>
+        Include media
+      </label>
+    </div>
+    <div id="media-types" class="mt-3 hidden flex-wrap gap-2"></div>
+  </div>
+
   <!-- Status -->
   <div class="flex items-baseline justify-between gap-4">
     <p id="count" class="text-sm text-neutral-600 dark:text-neutral-400">Loading library…</p>
@@ -102,6 +117,7 @@
     loadingSemantic: false,
     semanticSource: '',
     includeMedia: false,
+    mediaType: '',
     mediaHidden: 0,
     query: '',
     /** Full search: every match, paged. Instant typing stays capped at 60. */
@@ -120,6 +136,8 @@
     count: document.getElementById('count'),
     latency: document.getElementById('latency'),
     media: document.getElementById('f-media'),
+    mediaTypes: document.getElementById('media-types'),
+    mediaTotal: document.getElementById('media-total'),
     mediaNote: document.getElementById('media-note'),
     pillar: document.getElementById('f-pillar'),
     collection: document.getElementById('f-collection'),
@@ -256,6 +274,9 @@
     // it unless the toggle is on. Absent mt = a text record.
     state.mediaHidden = pool.filter(({ idx }) => state.index.docs[idx].mt).length;
     if (!state.includeMedia) pool = pool.filter(({ idx }) => !state.index.docs[idx].mt);
+    // A chosen media type narrows the list to that type (it implies the media
+    // toggle is on); "All media" leaves text and media together.
+    if (state.mediaType) pool = pool.filter(({ idx }) => state.index.docs[idx].mt === state.mediaType);
 
     pool.sort((a, b) => b.score - a.score || String(a.idx).localeCompare(String(b.idx)));
     state.matchTotal = pool.length;
@@ -329,8 +350,62 @@
     document.getElementById('media-show').addEventListener('click', () => {
       els.media.checked = true;
       state.includeMedia = true;
+      renderMediaTypes();
       run({ full: state.full });
     });
+  }
+
+  /**
+   * The media type chips (Video / Audio / Images / Slides) with counts, shown
+   * only while media is included. Built once from the facets, restyled on
+   * every selection change.
+   */
+  function renderMediaTypes() {
+    const list = state.facets.media || [];
+    const total = list.reduce((n, x) => n + x.v, 0);
+    els.mediaTotal.textContent = total ? ` (${total})` : '';
+    els.mediaTypes.classList.toggle('hidden', !state.includeMedia);
+    if (!state.includeMedia) return;
+
+    if (!els.mediaTypes.dataset.built) {
+      els.mediaTypes.innerHTML =
+        `<button type="button" data-mt="" class="media-type rounded-full border px-3 py-1 text-xs font-medium">All types</button>` +
+        list
+          .map(
+            ({ k, v }) =>
+              `<button type="button" data-mt="${escapeHtml(k)}" class="media-type rounded-full border px-3 py-1 text-xs font-medium">${escapeHtml(MEDIA_LABELS[k] || k)} <span class="opacity-70">${v}</span></button>`,
+          )
+          .join('');
+      els.mediaTypes.dataset.built = '1';
+      els.mediaTypes.querySelectorAll('.media-type').forEach((b) =>
+        b.addEventListener('click', () => {
+          const mt = b.dataset.mt || '';
+          state.mediaType = mt && state.mediaType === mt ? '' : mt;
+          renderMediaTypes();
+          syncUrl();
+          run({ full: state.full });
+        }),
+      );
+    }
+    els.mediaTypes.querySelectorAll('.media-type').forEach((b) => {
+      const active = (b.dataset.mt || '') === state.mediaType;
+      b.className =
+        'media-type rounded-full border px-3 py-1 text-xs font-medium transition-colors ' +
+        (active
+          ? 'border-amber-600 bg-amber-600 text-white'
+          : 'border-amber-300 bg-white text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-neutral-800 dark:text-amber-200');
+    });
+  }
+
+  /** Keep the URL shareable: ?q=...&media=all|video|audio|image|slides */
+  function syncUrl() {
+    const params = new URLSearchParams(location.search);
+    if (state.query) params.set('q', state.query);
+    else params.delete('q');
+    if (state.includeMedia) params.set('media', state.mediaType || 'all');
+    else params.delete('media');
+    const qs = params.toString();
+    history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
   }
 
   let debounce;
@@ -343,7 +418,7 @@
     const t0 = performance.now();
 
     // The records arrive from R2 on first use; without them nothing can be scored.
-    if (query && !(await loadDocs())) return;
+    if ((query || state.mediaType) && !(await loadDocs())) return;
 
     let scores = null;
     if (state.mode === 'semantic' && query) {
@@ -372,6 +447,7 @@
 
     const results = filterAndRank(scores);
     render(results, Math.round(performance.now() - t0), state.mode === 'semantic');
+    syncUrl();
   }
 
   function schedule() {
@@ -449,12 +525,24 @@
       els.tag.add(new Option(`${k} (${v})`, k));
     }
 
+    // Media state can arrive from a link: ?media=all|video|audio|image|slides
+    const params = new URLSearchParams(location.search);
+    const mediaParam = params.get('media');
+    if (mediaParam) {
+      state.includeMedia = true;
+      els.media.checked = true;
+      if (['video', 'audio', 'image', 'slides'].includes(mediaParam)) state.mediaType = mediaParam;
+    }
+    renderMediaTypes();
+
     // Semantic search is served from the edge, so nothing is downloaded up front.
     // The local 4.7 MB MiniLM index is fetched only if the edge is unreachable.
     document.getElementById('mode-semantic').addEventListener('click', () => setMode('semantic'));
     document.getElementById('mode-keyword').addEventListener('click', () => setMode('keyword'));
     els.media.addEventListener('change', () => {
       state.includeMedia = els.media.checked;
+      if (!state.includeMedia) state.mediaType = '';
+      renderMediaTypes();
       run({ full: state.full });
     });
 
@@ -472,10 +560,12 @@
       }
     });
 
-    const initial = new URLSearchParams(location.search).get('q');
+    const initial = params.get('q');
     if (initial) {
       els.q.value = initial;
       run();                      // a deep-linked search must run on first paint
+    } else if (state.mediaType) {
+      run();                      // browsing one media type with no query
     } else {
       render([], 0, false);
       els.count.textContent = `${state.meta.total} items indexed`;

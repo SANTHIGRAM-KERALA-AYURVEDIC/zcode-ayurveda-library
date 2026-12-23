@@ -21,6 +21,28 @@ interface LibraryRecord {
   y?: number | null;
   j?: string;
   b?: string;
+  mt?: string;
+}
+
+/** Zotero item type -> media class. Mirrors scripts/build-library-lean.mjs. */
+function mediaClassOf(itemType?: string): string {
+  switch (itemType) {
+    case 'videoRecording':
+    case 'film':
+    case 'tvBroadcast':
+      return 'video';
+    case 'podcast':
+    case 'audioRecording':
+    case 'radioBroadcast':
+      return 'audio';
+    case 'artwork':
+    case 'image':
+      return 'image';
+    case 'presentation':
+      return 'slides';
+    default:
+      return '';
+  }
 }
 
 /**
@@ -46,6 +68,7 @@ function loadLibraryRecords(): Map<string, LibraryRecord> {
         y: it.metadata?.year,
         j: it.metadata?.publication,
         b: it.abstract,
+        mt: mediaClassOf(it.metadata?.itemType),
       });
     }
   } catch {
@@ -61,6 +84,13 @@ function loadLibraryRecords(): Map<string, LibraryRecord> {
 }
 
 const libraryRecords = loadLibraryRecords();
+
+// Media entry points for the hero: counts by class over the whole library.
+const mediaCounts = (() => {
+  const counts: Record<string, number> = {};
+  for (const r of libraryRecords.values()) if (r.mt) counts[r.mt] = (counts[r.mt] || 0) + 1;
+  return Object.entries(counts).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v);
+})();
 
 // Cross-vocabulary concept map from the GOAL "Semantic Discovery" panels:
 // one everyday phrase, the Sanskrit-scientific terms it also surfaces.
@@ -184,7 +214,7 @@ const pinnedCards = Array.from(pinsByKey.values())
       </p>
 
       <!-- Instant search: results while you type, full search on submit -->
-      <HeroSearch />
+      <HeroSearch mediaCounts={mediaCounts} />
       <p class="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
         Semantic search understands meaning, not just keywords — try “digestive fire” or “inflammation”.
       </p>
