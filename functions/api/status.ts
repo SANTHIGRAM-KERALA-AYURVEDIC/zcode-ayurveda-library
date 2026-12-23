@@ -6,7 +6,8 @@
  * and can see the *account*; this one runs in the Worker and sees only what the
  * Worker can see — its own bindings and secrets. Which turns out to be most of it.
  *
- *   D1          row counts, and the nightly cursor's last run
+ *   D1          reachability, and whether the nightly cursor's last run is stale
+ *   Neon        the TEST editorial database (pins), when configured
  *   R2          the keyword index object, and its size
  *   Zilliz      collection statistics, and its entity count
  *   Workers AI  embeds a probe string and checks the width
@@ -22,7 +23,7 @@
  */
 
 import type { Env } from '../_shared/json';
-import { can, currentUser, json, preflight } from '../_shared/json';
+import { can, currentUser, json, preflight, neonClient } from '../_shared/json';
 import { EMBED_DIMENSION } from '../_shared/embed';
 import { complete, LlmUnavailable, NVIDIA_MODELS } from '../_shared/llm';
 
@@ -33,15 +34,23 @@ async function checkD1(env: Env): Promise<Record<string, Check>> {
   // COUNT(*) over the mirror exhausted the account's daily read row limit.
   try {
     await env.DB.prepare('SELECT 1 AS n').all();
-    const cursor = await env.DB.prepare('SELECT last_run_at, last_status FROM sync_cursor WHERE id = 1').first<{
-      last_run_at: string | null; last_status: string | null;
-    }>();
+    const cursor = await env.DB.prepare(
+      `SELECT last_run_at, last_status,
+              CAST((julianday('now') - julianday(last_run_at)) * 24 AS INTEGER) AS hours_ago
+         FROM sync_cursor WHERE id = 1`,
+    ).first<{ last_run_at: string | null; last_status: string | null; hours_ago: number | null }>();
+    const hoursAgo = cursor?.hours_ago ?? null;
+    // A nightly job older than two days is not "ok", whatever it said last time.
+    // The board used to show a green OK for a run from two weeks ago.
+    const stale = hoursAgo != null && hoursAgo > 48;
     return {
       d1: { ok: true, value: 'reachable' },
       nightly: {
-        ok: Boolean(cursor?.last_run_at),
+        ok: Boolean(cursor?.last_run_at) && !stale && (cursor?.last_status || 'ok') === 'ok',
         value: cursor?.last_run_at || 'never',
-        detail: cursor?.last_status || undefined,
+        detail: cursor?.last_run_at
+          ? `${cursor.last_status || 'unknown'}${hoursAgo != null ? ` · ${hoursAgo}h ago` : ''}${stale ? ' · STALE' : ''}`
+          : undefined,
       },
     };
   } catch (err) {
@@ -53,8 +62,20 @@ async function checkD1(env: Env): Promise<Record<string, Check>> {
   }
 }
 
-async function checkR2(env: Env): Promise<Record<string, Check>> {
-  if (!env.BUCKET) return { r2: { ok: false, value: 'not bound' } };
+async function checkNeon(env: Env): Promise<Record<string, Check>> {
+  // TEST keeps the editorial pins in Neon; production still reads D1. When the
+  // secret is absent this is not a failure, but when it is present it must answer.
+  if (!env.NEON_DATABASE_URL) return { neon: { ok: true, value: 'not used on this deployment' } };
+  try {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    const rows = await sql`SELECT count(*)::int AS pins FROM pins`;
+    return { neon: { ok: true, value: `${rows[0]?.pins ?? 0} pins` } };
+  } catch (err) {
+    return { neon: { ok: false, value: `unavailable: ${(err as Error).message}`.slice(0, 90) } };
+  }
+}
+
+async function checkR2(env: Env): Promise<Record<string, Check>> {  if (!env.BUCKET) return { r2: { ok: false, value: 'not bound' } };
   const obj = await env.BUCKET.get('search/docs.json');
   if (!obj) return { r2: { ok: false, value: 'object missing' } };
   const size = obj.size;
@@ -188,7 +209,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   const started = Date.now();
   const groups = await Promise.all([
-    checkD1(env), checkR2(env), checkZilliz(env), checkWorkersAI(env), checkNvidia(env),
+    checkD1(env), checkNeon(env), checkR2(env), checkZilliz(env), checkWorkersAI(env), checkNvidia(env),
   ]);
   const results = Object.assign({}, ...groups) as Record<string, Check>;
   const entries = Object.entries(results);
