@@ -463,6 +463,10 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     note?: string;
     addedBy?: string;
     addedAt?: string;
+    image?: string;
+    slot?: string;
+    findings?: string;
+    reviewedBy?: string;
   }
 
   const state = {
@@ -476,6 +480,10 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     editing: null as string | null,
     /** The R2 URL of the image being edited, or '' when the record has none. */
     editingImage: '',
+    /** Compressed image held in the browser until the record is published. */
+    draftImage: null as null | { blob: Blob; ext: string; url: string; saved: number },
+    /** Applied draft images per record, uploaded to R2 only on publish. */
+    pendingImages: new Map<string, { blob: Blob; ext: string; url: string }>(),
     users: [] as any[],
     /** Audit rows as fetched, so the category filter re-renders without a refetch. */
     audit: [] as any[],
@@ -808,9 +816,40 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
       say('Your role is read-only.');
       return;
     }
-    const pins = Array.from(state.pins.values()).map((p) => ({ ...p, addedBy: state.me?.email }));
-    els.saveMsg!.textContent = 'Saving…';
+    if (!state.pins.size) {
+      say('Nothing to save — apply a record first.');
+      return;
+    }
+    say('Saving…');
     try {
+      // Draft images become R2 objects only now, once the record is approved.
+      let uploaded = 0;
+      for (const [key, pending] of Array.from(state.pendingImages)) {
+        const staged = state.pins.get(key);
+        if (!staged) {
+          URL.revokeObjectURL(pending.url);
+          state.pendingImages.delete(key);
+          continue;
+        }
+        say(`Uploading the image for ${key}…`);
+        const up = await api('/api/assets/upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': pending.blob.type || 'application/octet-stream',
+            'x-asset-name': `${key}.${pending.ext}`,
+            'x-asset-folder': 'goal',
+          },
+          body: pending.blob,
+        });
+        const upBody = await up.json().catch(() => ({}));
+        if (!up.ok) throw new Error(`Image upload failed for ${key}: ${upBody.error || 'HTTP ' + up.status}`);
+        staged.image = upBody.url;
+        if (state.editing === key) state.editingImage = upBody.url;
+        uploaded++;
+      }
+
+      const pins = Array.from(state.pins.values()).map((p) => ({ ...p, addedBy: state.me?.email }));
+      say('Saving…');
       const res = await api('/api/curation/save', {
         method: 'PUT',
         body: JSON.stringify({ pins }),
@@ -820,6 +859,7 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
       const parts = [`${body.saved ?? pins.length} saved`];
       if (body.added) parts.push(`${body.added} added`);
       if (body.removed) parts.push(`${body.removed} removed`);
+      if (uploaded) parts.push(`${uploaded} image${uploaded === 1 ? '' : 's'} uploaded to R2`);
       // The Astro post date and status are a separate record from the pin — a
       // record can carry a date without being featured, so the two are saved
       // separately rather than one being inferred from the other.
@@ -835,6 +875,17 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
           return;
         }
       } catch { /* the date layer is optional; the pins are already saved */ }
+
+      // The uploads are now referenced by the saved records, so the drafts can go.
+      for (const [key, pending] of Array.from(state.pendingImages)) {
+        URL.revokeObjectURL(pending.url);
+        state.pendingImages.delete(key);
+      }
+      if (state.editing) {
+        $('edit-image-status')!.textContent = state.editingImage
+          ? 'Served from R2.'
+          : 'No upload yet — showing the static image.';
+      }
 
       els.saveMsg!.textContent = `Published to the editorial database — ${parts.join(', ')}.`;
       loadCuration();
@@ -1274,18 +1325,25 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     // status set. Derive from the pin, and let the stored status only fill in the
     // carousel when the pin does not name one.
     const pinnedNow = state.pins.get(key);
-    els.editPostStatus!.value = pinnedNow ? 'featured' : (posted ? posted.status : 'archive');
+    els.editPostStatus!.value = pinnedNow ? 'featured' : (posted && posted.status ? posted.status : 'featured');
     els.editPostSlot!.value = (pinnedNow && pinnedNow.slot) || (posted && posted.slot) || 'editorial';
 
-    // The display image: the pin's R2 URL if the curator has uploaded one, and
-    // otherwise the static path the card currently renders from — so the editor
-    // always shows the picture a reader is actually seeing.
+    // The display image. A staged draft is shown first, then the published R2
+    // URL, so the editor shows what the reader sees or what will replace it.
+    if (state.draftImage) { URL.revokeObjectURL(state.draftImage.url); state.draftImage = null; }
+    const pending = state.pendingImages.get(key);
     state.editingImage = (pinnedNow && pinnedNow.image) || '';
     const preview = $('edit-image-preview')!;
-    preview.setAttribute('src', state.editingImage);
-    $('edit-image-status')!.textContent = state.editingImage
-      ? 'Served from R2.'
-      : 'No upload yet — showing the static image.';
+    const imageStatus = $('edit-image-status')!;
+    if (pending) {
+      preview.setAttribute('src', pending.url);
+      imageStatus.textContent = 'Draft image staged — uploads to R2 on Save & publish.';
+    } else {
+      preview.setAttribute('src', state.editingImage);
+      imageStatus.textContent = state.editingImage
+        ? 'Served from R2.'
+        : 'No upload yet — showing the static image.';
+    }
 
     // A record with no pin has no editorial data yet, which used to present as
     // an editor with every field blank and no explanation. The generated
@@ -1322,6 +1380,23 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     const key = state.editing;
     if (!key) return;
     const pin = state.pins.get(key) || { key, addedAt: new Date().toISOString() };
+
+    // A chosen image stays a browser draft until publish. Move it into the
+    // pending map (replacing an older draft for the same record) so the save
+    // step uploads exactly once.
+    let stagedImage = false;
+    if (state.draftImage) {
+      const prev = state.pendingImages.get(key);
+      if (prev) URL.revokeObjectURL(prev.url);
+      state.pendingImages.set(key, {
+        blob: state.draftImage.blob,
+        ext: state.draftImage.ext,
+        url: state.draftImage.url,
+      });
+      state.draftImage = null;
+      stagedImage = true;
+    }
+
     state.pins.set(key, {
       ...pin,
       // The uploaded image, carried so the save persists it. Undefined when the
@@ -1359,8 +1434,13 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     } else if (status === 'archive') {
       state.pins.delete(key);
     }
-    els.panelEdit!.classList.add('hidden');
-    els.saveMsg!.textContent = `Record ${key} updated (unsaved — click Save & publish).`;
+
+    // Stay in the record: closing the editor on Apply made the click look like
+    // it had done nothing.
+    els.saveMsg!.textContent = status === 'archive'
+      ? `Record ${key} set to Archive — removed from the home carousels.`
+      : `Record ${key} staged (unsaved — click Save & publish).${stagedImage ? ' The draft image uploads on publish.' : ''}`;
+    if (stagedImage) $('edit-image-status')!.textContent = 'Staged — uploads to R2 on Save & publish.';
     syncSelection();
     run();
   }
@@ -1793,7 +1873,11 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
       })
     );
     $('mass-close')!.addEventListener('click', () => els.panelText!.classList.add('hidden'));
-    $('edit-close')!.addEventListener('click', () => els.panelEdit!.classList.add('hidden'));
+    $('edit-close')!.addEventListener('click', () => {
+      // A draft the curator never applied is dropped with the panel.
+      if (state.draftImage) { URL.revokeObjectURL(state.draftImage.url); state.draftImage = null; }
+      els.panelEdit!.classList.add('hidden');
+    });
     $('edit-apply')!.addEventListener('click', applyEditor);
     $('edit-draft')!.addEventListener('click', generateDraft);
     $('mass-apply')!.addEventListener('click', applyText);
@@ -1915,34 +1999,16 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
       const original = file.size;
       const { blob, converted } = await toWebP(file);
       const saved = Math.round((1 - blob.size / original) * 100);
-
-      status.textContent = 'Uploading…';
-      // The extension follows what was actually sent: a WebP blob gets .webp,
-      // and a file left alone keeps its own name rather than being labelled
-      // .webp while it is still a PNG.
       const ext = converted ? 'webp' : (file.name.split('.').pop() || 'img').toLowerCase();
-      const res = await api('/api/assets/upload', {
-        method: 'POST',
-        // The file is the body. The Worker route reads the filename and target
-        // folder from headers rather than a multipart parser, so the whole
-        // request is one streamed read with nothing buffered twice.
-        headers: {
-          'Content-Type': blob.type || 'application/octet-stream',
-          'x-asset-name': `${key}.${ext}`,
-          'x-asset-folder': 'goal',
-        },
-        body: blob,
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
 
-      state.editingImage = body.url;
-      $('edit-image-preview')!.setAttribute('src', body.url);
-      // The display and the editor now disagree until the curator applies, so
-      // say so rather than letting them find out on the live site.
+      // Draft only. The R2 write happens on Save & publish, so a trial edit
+      // never leaves an orphaned object in the bucket.
+      if (state.draftImage) URL.revokeObjectURL(state.draftImage.url);
+      state.draftImage = { blob, ext, url: URL.createObjectURL(blob), saved };
+      $('edit-image-preview')!.setAttribute('src', state.draftImage.url);
       status.textContent = converted
-        ? `Saved to R2 as WebP — ${saved}% smaller (${Math.round(blob.size / 1024)} KB). Apply to publish.`
-        : `Saved to R2 — left as ${ext}; WebP would have been larger (${saved}% saved). Apply to publish.`;
+        ? `Draft image ready — WebP, ${saved}% smaller (${Math.round(blob.size / 1024)} KB). Uploads to R2 when you save & publish.`
+        : `Draft image ready — kept as ${ext}. Uploads to R2 when you save & publish.`;
     } catch (err) {
       status.textContent = (err as Error).message;
     }
