@@ -29,11 +29,28 @@ const { placeholder = 'Search the library…', limit = 6, mediaCounts = [] } = A
 // Entry points into the media part of the collection. Each links to the search
 // page with the media filter already applied.
 const MEDIA_LABELS: Record<string, string> = {
-  video: '🎬 Videos',
-  audio: '🎧 Audio',
-  image: '🖼 Images',
-  slides: '📊 Slides',
+  video: 'Videos',
+  audio: 'Audio',
+  image: 'Images',
+  slides: 'Slides',
 };
+
+// Inline stroke icons (Feather set) instead of emoji: emoji size and weight
+// vary by OS font — macOS draws them visibly smaller than Windows at 12px text —
+// so the chips under the search read differently per platform. Stroke icons
+// inherit currentColor and render identically on every OS and browser.
+const MEDIA_ICON_PATHS: Record<string, string> = {
+  video:
+    '<polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>',
+  audio:
+    '<path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>',
+  image:
+    '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>',
+  slides:
+    '<path d="M2 3h20"></path><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"></path><path d="m7 21 5-5 5 5"></path>',
+};
+const mediaIcon = (k: string, cls: string): string =>
+  `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MEDIA_ICON_PATHS[k] || ''}</svg>`;
 ---
 
 <form id="hero-search" action="/search/" method="get" class="relative max-w-2xl mx-auto" role="search">
@@ -74,8 +91,9 @@ const MEDIA_LABELS: Record<string, string> = {
     {mediaCounts.map((m) => (
       <a
         href={`/search/?media=${m.k}`}
-        class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-900/40"
+        class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-900/40"
       >
+        <Fragment set:html={mediaIcon(m.k, 'w-3.5 h-3.5 shrink-0')} />
         {MEDIA_LABELS[m.k] || m.k}
         <span class="rounded-full bg-white/70 px-1.5 text-[10px] dark:bg-black/30">{m.v}</span>
       </a>
