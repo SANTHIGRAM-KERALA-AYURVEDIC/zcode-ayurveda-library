@@ -304,6 +304,54 @@ function warmAnswersSources(key: string, title?: string | null) {
   ];
 }
 
+/**
+ * Media near the question, for a warm answer. The generated path builds
+ * otherSources from its retrieval; the semantic warm rung skips generation
+ * entirely, so it runs one dedicated neighbour query instead — otherwise a
+ * warm-served question shows no media at all while the same question,
+ * phrased slightly differently, does (operator, 2026-12-28: "yes, need
+ * others block"). Same link chain as the generated path: the record's own
+ * url, else /api/records/<key>/source. One Neon query, and a failure here
+ * can never take the already-served answer down — media is an extra.
+ */
+async function warmMediaOthers(
+  env: Env,
+  vector: number[],
+  excludeIds: Set<string>,
+): Promise<Array<{ id: string; title: string; media: string; score: number; href: string }>> {
+  if (!env.NEON_DATABASE_URL) return [];
+  try {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    const vecLiteral = '[' + vector.join(',') + ']';
+    const rows: any[] = await sql`
+      SELECT rv.zotero_key,
+             1 - (rv.embedding <=> ${vecLiteral}::vector) AS score,
+             r.title, NULLIF(r.url, '') AS url
+      FROM record_vectors rv
+      JOIN records r ON r.zotero_key = rv.zotero_key
+      ORDER BY rv.embedding <=> ${vecLiteral}::vector
+      LIMIT 24
+    `;
+    const out: Array<{ id: string; title: string; media: string; score: number; href: string }> = [];
+    for (const r of rows) {
+      const id = String(r.zotero_key);
+      if (!mediaOf(id)) continue; // media only — the warm answer itself is text
+      if (excludeIds.has(id)) continue; // never repeat the cited record
+      out.push({
+        id,
+        title: String(r.title || id),
+        media: mediaOf(id),
+        score: Number(r.score),
+        href: String(r.url || '') || '/api/records/' + id + '/source',
+      });
+      if (out.length >= 4) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   // One boundary for the whole route: a failure here is a JSON answer the panel
   // can render, never Cloudflare's HTML error page the parser chokes on.
@@ -454,6 +502,11 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
           .filter((n) => !mediaOf(String(n.zotero_key)) && Number(n.sim) >= SEMANTIC_WARM_MIN)
           .sort((a, b) => b.rank - a.rank)[0];
         if (nearBest) {
+          const otherSources = await warmMediaOthers(
+            env,
+            vector as number[],
+            new Set([String(nearBest.zotero_key)]),
+          );
           return json({
             ok: true,
             question,
@@ -464,6 +517,7 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
             claims: 1,
             unsupported: 0,
             sources: warmAnswersSources(nearBest.zotero_key, nearBest.title),
+            otherSources,
           });
         }
       } catch {
