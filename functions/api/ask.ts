@@ -289,14 +289,16 @@ function errorJson(err: unknown, question: string): Response {
  * The source list for a warm (stored) answer: the record the question was
  * pinned to. The panel renders "Records used (1)" over it exactly as it does
  * for a generated answer, so the store serving the answer is invisible to the
- * visitor. The Zotero item URL is the same link the record cards carry.
+ * visitor. The link goes through /api/records/<key>/source — the group is
+ * private, so a zotero.org item URL serves anonymous visitors a Login page
+ * (verified 2026-12-28); the route opens the record's actual source instead.
  */
 function warmAnswersSources(key: string, title?: string | null) {
   return [
     {
       cited: 1,
       title: title || key,
-      href: 'https://www.zotero.org/groups/4545912/items/' + key,
+      href: '/api/records/' + key + '/source',
       metadata: {},
     },
   ];
@@ -508,6 +510,13 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
     }
     const matches = ordered.slice(0, RETRIEVE_TOP_K + 1);
     const groundedIds = new Set(matches.map((m) => m.id));
+    // Every media entry stays listed (operator, 2026-12-28: "no need to
+    // reduce it"), and every entry gets an openable link. The record's own
+    // url first — one lookup, already in the vector metadata — else the
+    // /api/records/<key>/source route, which resolves url → doi → Zotero
+    // attachment (source page or streamed file) at click time and renders a
+    // "Link not available" page when a record genuinely has nothing. No doi
+    // is ever printed in the list; the panel shows that message instead.
     const otherSources = mediaNeighbours
       .filter((m) => !groundedIds.has(m.id))
       .slice(0, 4)
@@ -516,7 +525,7 @@ async function handleAsk({ request, env }: Parameters<PagesFunction<Env>>[0]): P
         title: String((m.metadata || {}).t || m.id),
         media: mediaOf(m.id),
         score: m.score,
-        href: (m.metadata || {}).u || null,
+        href: String((m.metadata || {}).u || '') || '/api/records/' + m.id + '/source',
       }));
     if (!matches.length) {
       // A withheld record is stated, not hidden: the answer names the records it

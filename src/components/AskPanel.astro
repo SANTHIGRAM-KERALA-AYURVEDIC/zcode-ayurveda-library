@@ -245,7 +245,7 @@ const SUGGESTIONS = [
             <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">${s.media && MEDIA_PATHS[s.media] ? mediaIcon(s.media, 'w-3.5 h-3.5 shrink-0') : ''}${esc(MEDIA[s.media] || s.media || 'Media')}</span>
             ${s.href
               ? `<a href="${esc(s.href)}" target="_blank" rel="noopener noreferrer" class="font-medium text-ink hover:text-teal-800 dark:text-white dark:hover:text-teal-300">${esc(s.title)}</a>`
-              : `<span class="font-medium text-ink dark:text-white">${esc(s.title)}</span>`}
+              : `<span class="font-medium text-ink dark:text-white">${esc(s.title)}</span><span class="text-xs text-neutral-400 dark:text-neutral-500">· Link not available</span>`}
           </div>`).join('')}
         </div>`
       : '';
