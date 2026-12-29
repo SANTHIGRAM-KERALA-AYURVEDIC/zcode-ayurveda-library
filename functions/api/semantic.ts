@@ -29,9 +29,10 @@ const PILLARS = ['explore', 'evidence', 'innovation', 'integration'];
  */
 const MAX_TOP_K = 100;
 
-/** A store exists when Pinecone is keyed or the Vectorize binding is present. */
+/** A store exists when a vector backend is configured — Neon (primary),
+ *  Zilliz, or the Vectorize binding. Matches vectorStore()'s pick order. */
 function hasStore(env: Env): boolean {
-  return Boolean(env.ZILLIZ_API_KEY || env.VECTOR_INDEX);
+  return Boolean(env.NEON_DATABASE_URL || env.ZILLIZ_API_KEY || env.VECTOR_INDEX);
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {

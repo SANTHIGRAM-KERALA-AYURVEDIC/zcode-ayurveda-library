@@ -185,7 +185,7 @@ const mediaIcon = (k: string, cls: string): string =>
           '</a>';
         }).join('') +
         '<div class="mt-1 border-t border-teal-100 px-3 py-2 dark:border-neutral-700">' +
-          '<a href="/search/?q=' + encodeURIComponent(query) + '" class="text-sm font-bold text-teal-800 hover:underline dark:text-teal-300">See all results and search by meaning →</a>' +
+          '<a href="/search/?q=' + encodeURIComponent(query) + '&mode=semantic" class="text-sm font-bold text-teal-800 hover:underline dark:text-teal-300">See all results and search by meaning →</a>' +
         '</div>';
       panel.classList.remove('hidden');
     }

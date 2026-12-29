@@ -1,9 +1,15 @@
 ---
-// G.O.A.L. search — keyword (instant, all items) + semantic (opt-in, bounded subset)
+// G.O.A.L. search — "Search All" over the whole Santhigram Zotero group
+// (works + attached files + notes) with merged-by-default display, plus
+// semantic (opt-in) with a hybrid union in full mode.
+//
+// Data: /api/search-all-index serves the versioned pool from R2
+// (search/test-v1/pool-<libraryVersion>.json). meta.total counts every
+// non-trash Zotero row; facets cover all 20 collections.
 ---
 
 <div class="space-y-6">
-  <!-- Search mode toggle -->
+  <!-- Search mode toggle + filters disclosure -->
   <div class="flex flex-wrap items-center gap-3">
     <div class="inline-flex rounded-lg border border-teal-200 dark:border-neutral-600 overflow-hidden" role="group" aria-label="Search mode">
       <button id="mode-keyword" type="button" class="mode-btn px-4 py-2 text-sm font-medium bg-teal-800 text-white" aria-pressed="true">
@@ -13,8 +19,13 @@
         Semantic
       </button>
     </div>
+    <button id="filters-toggle" type="button" aria-expanded="false" aria-controls="filters-panel" title="Show or hide filters — pillar, collection, year, tag, media, and matching options" class="inline-flex items-center gap-2 rounded-lg border border-teal-200 dark:border-neutral-600 px-4 py-2 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-neutral-700 transition-colors" aria-label="Filters — show or hide search filters">
+      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+      Filters
+      <span id="filters-count" class="hidden rounded-full bg-teal-800 dark:bg-teal-600 px-2 py-0.5 text-xs font-semibold text-white"></span>
+    </button>
     <p id="mode-hint" class="text-sm text-neutral-500 dark:text-neutral-400">
-      Keyword search matches titles, authors, tags and abstracts across all <span id="total-hint">items</span>.
+      <span id="mode-hint-text">Keyword search matches titles, authors, tags and abstracts across all items.</span>
     </p>
   </div>
 
@@ -37,27 +48,51 @@
     </button>
   </div>
 
-  <!-- Facets -->
-  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div>
+  <!-- Advanced controls: hidden behind the Filters button so the search canvas
+       stays the hero. Auto-opens for deep links and media browsing. -->
+  <div id="filters-panel" class="hidden space-y-4">
+    <div class="flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-sm dark:border-neutral-700 dark:bg-neutral-800/60">
+      <label class="inline-flex cursor-pointer items-center gap-2 font-medium text-ink dark:text-white">
+        <input id="f-and" type="checkbox" class="h-4 w-4 rounded border-teal-300 text-teal-800 focus:ring-teal-700">
+        Match all words
+      </label>
+      <label class="inline-flex cursor-pointer items-center gap-2 font-medium text-ink dark:text-white">
+        <input id="f-literal" type="checkbox" class="h-4 w-4 rounded border-teal-300 text-teal-800 focus:ring-teal-700">
+        Show every matching item (files &amp; notes listed separately)
+      </label>
+      <label id="kind-wrap" class="hidden items-center gap-2 text-neutral-600 dark:text-neutral-300">
+        Kind
+        <select id="f-kind" class="rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-800 px-2 py-1 text-xs">
+          <option value="">All kinds</option>
+          <option value="work">Records</option>
+          <option value="att">Files</option>
+          <option value="note">Notes</option>
+        </select>
+      </label>
+    </div>
+
+    <!-- Facets: wrapping auto-sized row — filters keep a readable width and
+       flow onto new lines on narrow screens instead of crushing labels. -->
+    <div class="flex flex-wrap items-start gap-3 sm:gap-4">
+    <div class="w-full sm:w-auto sm:flex-1 sm:min-w-[230px]">
       <label for="f-pillar" class="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">Pillar</label>
       <select id="f-pillar" class="w-full px-3 py-2 rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-sm text-ink dark:text-white">
         <option value="">All pillars</option>
       </select>
     </div>
-    <div>
+    <div class="w-full sm:w-auto sm:flex-1 sm:min-w-[230px]">
       <label for="f-collection" class="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">Collection</label>
       <select id="f-collection" class="w-full px-3 py-2 rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-sm text-ink dark:text-white">
         <option value="">All collections</option>
       </select>
     </div>
-    <div>
+    <div class="w-full sm:w-auto sm:flex-1 sm:min-w-[150px] sm:max-w-[220px]">
       <label for="f-year" class="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">Year</label>
       <select id="f-year" class="w-full px-3 py-2 rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-sm text-ink dark:text-white">
         <option value="">All years</option>
       </select>
     </div>
-    <div>
+    <div class="w-full sm:w-auto sm:flex-1 sm:min-w-[230px]">
       <label for="f-tag" class="block text-xs font-medium text-neutral-500 dark:text-neutral-400 mb-1">Tag</label>
       <select id="f-tag" class="w-full px-3 py-2 rounded-lg border border-teal-200 dark:border-neutral-600 bg-white dark:bg-neutral-800 text-sm text-ink dark:text-white">
         <option value="">All tags</option>
@@ -74,7 +109,7 @@
       <div class="min-w-0">
         <p class="text-sm font-semibold text-ink dark:text-white">Media in the library</p>
         <p class="text-xs text-neutral-600 dark:text-neutral-300">
-          Videos, podcasts, slide decks and images from Zotero<span id="media-total"></span>.
+          Videos, podcasts, slide decks and images from the library's collection<span id="media-total"></span>.
         </p>
       </div>
       <label class="ml-auto inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink dark:text-white">
@@ -85,10 +120,12 @@
     </div>
     <div id="media-types" class="mt-3 hidden flex-wrap gap-2"></div>
   </div>
+  </div><!-- /filters-panel -->
 
   <!-- Status -->
   <div class="flex items-baseline justify-between gap-4">
-    <p id="count" class="text-sm text-neutral-600 dark:text-neutral-400">Loading library…</p>
+    <p id="count" class="text-sm text-neutral-600 dark:text-neutral-400"></p>
+    <button id="preview-mode" type="button" class="hidden rounded-lg border border-teal-200 dark:border-neutral-600 px-3 py-1 text-xs font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-neutral-700">Back to quick preview</button>
     <p id="latency" class="text-xs text-neutral-400"></p>
   </div>
   <p id="media-note" class="hidden -mt-4 text-xs text-neutral-500 dark:text-neutral-400"></p>
@@ -97,7 +134,21 @@
   <div id="results" class="space-y-4" aria-live="polite"></div>
 </div>
 
+<style is:global>
+  /* Search canvas reveal — staggered rise, disabled for reduced motion. */
+  @keyframes searchx-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .searchx-rise { animation: searchx-rise 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+  @media (prefers-reduced-motion: reduce) {
+    .searchx-rise { animation: none; }
+  }
+</style>
+
 <script>
+  import EXAMPLES from '../data/search-examples.json';
+
   const PILLAR_NAMES = {
     explore: 'Explore Ayurveda',
     evidence: 'Connect Evidence',
@@ -105,7 +156,7 @@
     integration: 'Promote Integration',
   };
 
-  // Media classes carried by the lean index (mt). Keep in step with
+  // Media classes carried by the pool (mt). Keep in step with
   // scripts/build-library-lean.mjs (mediaClass).
   const MEDIA_LABELS = {
     video: 'Video',
@@ -113,6 +164,8 @@
     image: 'Image',
     slides: 'Slides',
   };
+
+  const KIND_LABELS = { att: 'File', note: 'Note' };
 
   // Inline stroke icons (Feather set) instead of emoji: emoji size varies by
   // OS font (macOS draws them much smaller than Windows at 12px text), so the
@@ -127,23 +180,32 @@
       '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>',
     slides:
       '<path d="M2 3h20"></path><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"></path><path d="m7 21 5-5 5 5"></path>',
+    paperclip:
+      '<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>',
   };
   const mediaIcon = (k, cls) =>
     `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MEDIA_ICON_PATHS[k] || ''}</svg>`;
 
   const state = {
+    pool: null,          // { meta, facets, docs }
+    docs: null,
+    byKey: null,
+    prep: null,          // precomputed lowercase search strings per doc
     index: null,
     mode: 'keyword',
     loadingSemantic: false,
     semanticSource: '',
     includeMedia: false,
     mediaType: '',
-    mediaHidden: 0,
+    andMode: false,      // "Match all words"
+    literal: false,      // "Show every matching item"
+    kindFilter: '',      // work | att | note (literal mode only)
     query: '',
-    /** Full search: every match, paged. Instant typing stays capped at 60. */
     full: false,
     page: 1,
-    matchTotal: 0,
+    syntheticCount: 0,   // ephemeral metadata-rendered semantic docs appended to docs
+    matchTotal: 0,       // distinct cards in the current view
+    rowTotal: 0,         // raw rows matched (works hits + file/note hits)
     last: null,
   };
 
@@ -155,69 +217,169 @@
     results: document.getElementById('results'),
     count: document.getElementById('count'),
     latency: document.getElementById('latency'),
-    media: document.getElementById('f-media'),
-    mediaTypes: document.getElementById('media-types'),
-    mediaTotal: document.getElementById('media-total'),
     mediaNote: document.getElementById('media-note'),
+    media: document.getElementById('f-media'),
+    mediaTotal: document.getElementById('media-total'),
+    mediaTypes: document.getElementById('media-types'),
     pillar: document.getElementById('f-pillar'),
     collection: document.getElementById('f-collection'),
     year: document.getElementById('f-year'),
     tag: document.getElementById('f-tag'),
-    totalHint: document.getElementById('total-hint'),
+    and: document.getElementById('f-and'),
+    literal: document.getElementById('f-literal'),
+    kind: document.getElementById('f-kind'),
+    kindWrap: document.getElementById('kind-wrap'),
+    modeHintText: document.getElementById('mode-hint-text'),
     modeHint: document.getElementById('mode-hint'),
-    modeBtns: document.querySelectorAll('.mode-btn'),
+    previewMode: document.getElementById('preview-mode'),
+    filtersToggle: document.getElementById('filters-toggle'),
+    filtersPanel: document.getElementById('filters-panel'),
+    filtersCount: document.getElementById('filters-count'),
   };
 
-  // Built from hex escapes: writing the entity names literally gets them decoded
-  // on write, which silently breaks the escaping.
   function escapeHtml(s) {
     return String(s == null ? '' : s)
-      .replace(/\x26/g, '\x26amp;')
-      .replace(/\x3C/g, '\x26lt;')
-      .replace(/\x3E/g, '\x26gt;')
-      .replace(/\x22/g, '\x26quot;')
-      .replace(/\x27/g, '\x26\x2339;');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  function tokenize(text) {
+  function tokenize(text, keepSingle) {
     if (!text) return [];
-    return text
+    const terms = text
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
       .split(/[\s-]+/)
-      .filter((t) => t.length >= 2);
+      .filter(Boolean);
+    // "vitamin d": single-letter terms only participate in AND mode, where
+    // requiring every word keeps them precise. In OR mode they would match
+    // half the library and drown the ranking.
+    return terms.filter((t) => (keepSingle ? t.length >= 1 : t.length >= 2));
   }
 
-  // ── keyword scoring ───────────────────────────────────────────────
-  // LINEAR scoring.
-  //
-  // The record index comes from R2 as {docs} only — it carries no inverted index.
-  // keywordScore used to read state.index.inverted, which was silently undefined
-  // once the payload moved to the API, so every keyword search threw a TypeError
-  // and the page sat on "Loading the collection…" forever.
-  //
-  // Scanning the docs directly costs a few milliseconds over ~11k records (a
-  // linear scan beats shipping and parsing another ~1.5 MB posting list), and it
-  // removes the whole class of "the index and the payload disagree" bug.
-  function keywordScore(query) {
-    const terms = tokenize(query);
-    if (!terms.length) return null;
-    const docs = state.index.docs;
-    const scores = new Map();
+  // ── pool loading ───────────────────────────────────────────────────
+  // Single in-flight fetch: several runs may start while the ~40 MB pool is
+  // downloading; they all await the SAME promise instead of re-fetching.
+  let poolPromise = null;
+  function loadPool() {
+    if (state.pool) return Promise.resolve(state.pool);
+    if (poolPromise) return poolPromise;
+    poolPromise = (async () => {
+      els.count.textContent = '';
+      try {
+        // The pool ships pre-compressed. Prefer brotli (smallest), fall back
+        // to gzip (supported by every browser with DecompressionStream since
+        // 2023), and raw JSON only as the last resort.
+        const canDecode = (fmt) => {
+          try { new DecompressionStream(fmt); return true; } catch { return false; }
+        };
+        const decode = canDecode('br') ? 'br' : canDecode('gzip') ? 'gz' : 'raw';
+        const res = await fetch('/api/search-all-index' + (decode === 'raw' ? '?raw=1' : `?decode=${decode}`), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        let text;
+        const wire = res.headers.get('x-content-encoding');
+        if (wire === 'br' || wire === 'gz') {
+          // DecompressionStream accepts the format name 'gzip' — the header
+          // value 'gz' is only the sibling file's extension.
+          const stream = res.body.pipeThrough(new DecompressionStream(wire === 'br' ? 'br' : 'gzip'));
+          text = await new Response(stream).text();
+        } else {
+          text = await res.text();
+        }
+        const pool = JSON.parse(text);
+        if (!pool || !Array.isArray(pool.docs) || !pool.docs.length) throw new Error('empty pool');
+        state.pool = pool;
+        state.docs = pool.docs;
+        state.byKey = new Map(pool.docs.map((d, i) => [d.i, i]));
+        prepDocs(pool.docs);
+        state.index = { docs: pool.docs, meta: pool.meta, facets: pool.facets };
+        els.modeHintText.textContent =
+          state.mode === 'semantic'
+            ? 'Semantic search matches meaning across vocabularies — Sanskrit, practitioner, scientific and everyday wording.'
+            : 'Keyword search matches titles, authors, tags, journals and full abstracts across the whole library.';
+        return state.pool;
+      } catch (err) {
+        poolPromise = null; // allow a retry on the next interaction
+        renderLoadError('Could not load the library: ' + (err as Error).message);
+        return null;
+      }
+    })();
+    return poolPromise;
+  }
 
+  // Precompute lowercase search strings once per load. This is what keeps the
+  // 50k-row scan at a few milliseconds per keystroke.
+  function prepDocs(docs) {
+    const STOP_ATT = new Set(['pdf', 'fulltext', 'download', 'scan', 'untitled', 'document', 'main', 'cover', 'contents', 'file']);
+    const prep = new Array(docs.length);
     for (let i = 0; i < docs.length; i++) {
       const d = docs[i];
-      const title = (d.t || '').toLowerCase();
-      const authors = (d.a || []).join(' ').toLowerCase();
-      const tags = (d.g || []).join(' ').toLowerCase();
-      const abstract = (d.b || '').toLowerCase();
+      if (d.k) {
+        // Attachment files and notes: search the filename/note text, with
+        // generic filename tokens ("pdf", "scan", …) removed so they cannot
+        // flood results. Weight stays low — a filename hit ranks below any
+        // record-field hit.
+        const words = String(d.t || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, ' ')
+          .split(/[\s-]+/)
+          .filter((w) => w && !STOP_ATT.has(w) && !/^\d+$/.test(w));
+        prep[i] = { row: true, s: ' ' + words.join(' ') + ' ', raw: ' ' + String(d.t || '').toLowerCase() + ' ' };
+      } else {
+        prep[i] = {
+          row: false,
+          t: ' ' + String(d.t || '').toLowerCase() + ' ',
+          a: ' ' + (d.a || []).join(' ').toLowerCase() + ' ',
+          g: ' ' + (d.g || []).join(' ').toLowerCase() + ' ',
+          j: ' ' + String(d.j || '').toLowerCase() + ' ',
+          d: ' ' + String(d.d || '').toLowerCase() + ' ',
+          b: ' ' + String(d.b || '').toLowerCase() + ' ',
+        };
+      }
+    }
+    state.prep = prep;
+  }
 
+  // ── keyword scoring ────────────────────────────────────────────────
+  // LINEAR scoring over the whole group (~50k rows). Measured 10-33 ms with
+  // the precomputed strings above; the 180 ms typing debounce hides it.
+  function keywordScore(query, andMode) {
+    const terms = tokenize(query, andMode);
+    if (!terms.length) return null;
+    const docs = state.docs;
+    const prep = state.prep;
+    const scores = new Map();
+    for (let i = 0; i < docs.length; i++) {
+      const p = prep[i];
+      const d = docs[i];
+      if (p.row) {
+        // Files and notes match on the cleaned filename/note text only.
+        let rowHit = true;
+        if (andMode) {
+          for (const t of terms) if (!p.s.includes(t)) { rowHit = false; break; }
+        } else {
+          rowHit = terms.some((t) => p.s.includes(t));
+        }
+        if (rowHit) scores.set(i, 2);
+        continue;
+      }
+      if (andMode) {
+        const hay = p.t + p.a + p.g + p.j + p.d + p.b;
+        let all = true;
+        for (const t of terms) if (!hay.includes(t)) { all = false; break; }
+        if (all) scores.set(i, 6);
+        continue;
+      }
       let w = 0;
-      for (const term of terms) {
-        if (title.includes(term)) w += 6;
-        if (authors.includes(term)) w += 3;
-        if (tags.includes(term)) w += 3;
-        if (abstract.includes(term)) w += 1;
+      for (const t of terms) {
+        if (p.t.includes(t)) w += 6;
+        if (p.a.includes(t)) w += 3;
+        if (p.g.includes(t)) w += 3;
+        if (p.j.includes(t)) w += 2;
+        if (p.d.includes(t)) w += t.length >= 6 ? 6 : 2;
+        if (p.b.includes(t)) w += 1;
       }
       if (w > 0) scores.set(i, w);
     }
@@ -225,84 +387,170 @@
   }
 
   // ── semantic scoring ───────────────────────────────────────────────
-  // Semantic search is served from the edge: the Worker embeds the query with
-  // the same model that seeded Vectorize and returns cosine scores over the
-  // WHOLE collection, with nothing downloaded to the browser.
-  //
-  // A client-side MiniLM fallback used to live here. It has been removed
-  // because it cannot work: Vite can neither leave @xenova/transformers
-  // external (that emits a bare import("@xenova/transformers") which no browser
-  // can resolve) nor bundle it (onnxruntime-web then throws
-  // "importModule is not defined" on first inference). Both failures were
-  // reproduced against the deployed site; see astro.config.mjs for the details.
-  //
-  // When the edge is unreachable we now say so plainly and keyword search
-  // carries on, rather than downloading 4.7 MB only to end on an error.
+  // Served from the edge (Neon pgvector). Matches whose key is missing from
+  // the pool (e.g. a vector seeded for a record since trashed) are rendered
+  // from the match metadata instead of being silently dropped.
   async function semanticScore(query, limit = 20) {
-    const byId = new Map(state.index.docs.map((d, i) => [d.i, i]));
     const pillar = els.pillar.value;
-
-    let failure = "";
+    let failure = '';
     try {
-      const url = `/api/semantic?q=${encodeURIComponent(query)}&limit=${limit}${pillar ? `&pillar=${encodeURIComponent(pillar)}` : ""}`;
-      const res = await fetch(url, { cache: "no-store" });
+      const url = `/api/semantic?q=${encodeURIComponent(query)}&limit=${limit}${pillar ? `&pillar=${encodeURIComponent(pillar)}` : ''}`;
+      const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) {
         failure = `the search service replied HTTP ${res.status}`;
       } else {
         const data = await res.json();
         if (data.ok && Array.isArray(data.matches) && data.matches.length) {
           const scores = new Map();
+          let synthetic = 0;
           for (const m of data.matches) {
-            const idx = byId.get(m.id);
-            if (idx === undefined) continue;
-            // Raw cosine (0..1): the card labels it "similarity". It used to be
-            // scaled by 10 for display, which readers took for a match count.
-            scores.set(idx, m.score);
+            const idx = state.byKey.get(m.id);
+            if (idx !== undefined) {
+              scores.set(idx, m.score);
+            } else {
+              // Render from the vector metadata rather than dropping the hit.
+              const meta = m.metadata || {};
+              const doc = {
+                i: m.id,
+                t: String(meta.t || 'Untitled record'),
+                a: String(meta.a || '') ? String(meta.a).split(/,\s*/) : [],
+                y: meta.y != null ? Number(meta.y) || null : null,
+                j: String(meta.j || ''),
+                b: String(meta.b || ''),
+                u: String(meta.u || ''),
+                d: String(meta.d || ''),
+                _synthetic: true,
+              };
+              const fakeIdx = state.docs.length + synthetic++;
+              state.docs[fakeIdx] = doc;
+              state.syntheticCount = synthetic;
+              state.prep[fakeIdx] = { row: false, t: ' ' + doc.t.toLowerCase() + ' ', a: ' ', g: ' ', j: ' ' + doc.j.toLowerCase() + ' ', d: ' ' + doc.d.toLowerCase() + ' ', b: ' ' + doc.b.toLowerCase() + ' ' };
+              scores.set(fakeIdx, m.score);
+            }
           }
-          state.semanticSource = `edge · ${data.count} of ${state.index.meta.total} items`;
+          state.semanticSource = `semantic · top ${data.count} by meaning`;
           return scores;
         }
-        failure = data.error || "no semantic matches were returned";
+        failure = data.error || 'no semantic matches were returned';
       }
     } catch (err) {
       failure = (err as Error).message;
     }
-
     throw new Error(`Semantic search is offline (${failure}). Keyword search still works.`);
   }
 
-  function filterAndRank(scores) {
+  // ── filtering & merging ────────────────────────────────────────────
+  function facetFiltersActive() {
+    return Boolean(els.pillar.value || els.collection.value || els.year.value || els.tag.value);
+  }
+
+  function docPassesFacets(d) {
     const p = els.pillar.value;
     const col = els.collection.value;
     const y = els.year.value;
     const g = els.tag.value;
-
-    let pool = scores
-      ? Array.from(scores.entries()).map(([idx, score]) => ({ idx, score }))
-      : state.index.docs.map((_, idx) => ({ idx, score: 0 }));
-
-    pool = pool.filter(({ idx }) => {
-      const d = state.index.docs[idx];
-      if (p && d.p !== p) return false;
-      if (col && !(d.c || []).includes(col)) return false;
-      if (y && String(d.y) !== y) return false;
-      if (g && !(d.g || []).includes(g)) return false;
-      return true;
-    });
-
-    // Media is opt-in: count it always (so the notice can say it exists), hide
-    // it unless the toggle is on. Absent mt = a text record.
-    state.mediaHidden = pool.filter(({ idx }) => state.index.docs[idx].mt).length;
-    if (!state.includeMedia) pool = pool.filter(({ idx }) => !state.index.docs[idx].mt);
-    // A chosen media type narrows the list to that type (it implies the media
-    // toggle is on); "All media" leaves text and media together.
-    if (state.mediaType) pool = pool.filter(({ idx }) => state.index.docs[idx].mt === state.mediaType);
-
-    pool.sort((a, b) => b.score - a.score || String(a.idx).localeCompare(String(b.idx)));
-    state.matchTotal = pool.length;
-    return state.full ? pool : pool.slice(0, INSTANT_CAP);
+    if (p && d.p !== p) return false;
+    if (col && !(d.c || []).includes(col)) return false;
+    if (y && String(d.y) !== y) return false;
+    if (g && !(d.g || []).includes(g)) return false;
+    return true;
   }
 
+  // Turn raw hit scores into the card list, honouring the merged/literal
+  // display modes. Merged: one card per work; matching files collapse into a
+  // paperclip badge on their work, and a file whose work did not otherwise
+  // match still surfaces that work flagged "matched via attachment filename".
+  function buildCards(scores) {
+    const docs = state.docs;
+    const prep = state.prep;
+    const facetActive = facetFiltersActive();
+    const kindFilter = state.literal ? els.kind.value : '';
+
+    const workEntries = [];
+    const rowHits = [];
+    // Empty query (browse mode): scores is null — every work becomes a card.
+    for (const [idx, score] of scores || state.docs.map((d, i) => [i, 0])) {
+      const d = docs[idx];
+      if (d.k) {
+        if (kindFilter && d.k !== kindFilter) continue;
+        rowHits.push({ idx, score });
+      } else {
+        if (kindFilter && kindFilter !== 'work') continue;
+        if (facetActive && !docPassesFacets(d)) continue;
+        workEntries.push({ idx, score, viaFile: false, files: 0 });
+      }
+    }
+    const workById = new Map(workEntries.map((e) => [docs[e.idx].i, e]));
+
+    if (state.literal) {
+      // Literal view: every matching row is its own card. Facet filters apply
+      // to records only (files/notes carry no pillar/collection/year/tag).
+      let cards = [...workEntries];
+      for (const r of rowHits) {
+        const d = docs[r.idx];
+        if (facetActive) continue;
+        cards.push({ idx: r.idx, score: r.score, viaFile: false, files: 0 });
+      }
+      state.rowTotal = workEntries.length + rowHits.length;
+      cards.sort((a, b) => b.score - a.score || String(a.idx).localeCompare(String(b.idx)));
+      return cards;
+    }
+
+    // Merged view.
+    let rowsCounted = workEntries.length;
+    const addedParents = new Map();
+    for (const r of rowHits) {
+      rowsCounted++;
+      const d = docs[r.idx];
+      const pIdx = d.pt !== undefined ? state.byKey.get(d.pt) : undefined;
+      if (pIdx === undefined || docs[pIdx].k) {
+        // Standalone file or note (no parent in the pool): its own card.
+        if (!facetActive) addedParents.set('row' + r.idx, { idx: r.idx, score: r.score, viaFile: false, files: 0, rowCard: true });
+        continue;
+      }
+      if (facetActive && !docPassesFacets(docs[pIdx])) continue;
+      const existing = workById.get(docs[pIdx].i) || addedParents.get(docs[pIdx].i);
+      if (existing) {
+        existing.files++;
+      } else {
+        addedParents.set(docs[pIdx].i, { idx: pIdx, score: r.score, viaFile: true, files: 1 });
+      }
+    }
+    const cards = [...workEntries, ...addedParents.values()];
+    state.rowTotal = rowsCounted;
+    cards.sort((a, b) => b.score - a.score || String(a.idx).localeCompare(String(b.idx)));
+    return cards;
+  }
+
+  function filterMedia(cards) {
+    // Media is opt-in: count it always (so the notice can say it exists), hide
+    // it unless the toggle is on. Absent mt = a text record. File/note rows
+    // are unaffected by the media toggle.
+    state.mediaHidden = cards.filter(({ idx }) => !state.docs[idx].k && state.docs[idx].mt).length;
+    if (state.includeMedia) return cards;
+    const kept = cards.filter(({ idx }) => {
+      const d = state.docs[idx];
+      return Boolean(d.k) || !d.mt;
+    });
+    // A chosen media type narrows the list to that type (it implies the media
+    // toggle is on); "All media" leaves text and media together.
+    return kept;
+  }
+
+  function applyMediaType(cards) {
+    if (!state.mediaType) return cards;
+    return cards.filter(({ idx }) => state.docs[idx].mt === state.mediaType);
+  }
+
+  function filterAndRank(scores) {
+    let cards = buildCards(scores);
+    if (!state.includeMedia) cards = filterMedia(cards);
+    cards = applyMediaType(cards);
+    state.matchTotal = cards.length;
+    return state.full ? cards : cards.slice(0, INSTANT_CAP);
+  }
+
+  // ── rendering ──────────────────────────────────────────────────────
   function render(results, elapsedMs, semantic) {
     state.last = { results, elapsedMs, semantic };
     const shown = state.full ? results.slice(0, state.page * PAGE_SIZE) : results;
@@ -310,84 +558,101 @@
       els.results.innerHTML = `<p class="text-neutral-500 dark:text-neutral-400 py-8 text-center">No matching records found.</p>`;
     } else {
       els.results.innerHTML = shown
-        .map(({ idx, score }) => {
-          const d = state.index.docs[idx];
+        .map((entry) => {
+          const d = state.docs[entry.idx];
           const pillar = d.p ? PILLAR_NAMES[d.p] || d.p : '';
           const media = d.mt ? MEDIA_LABELS[d.mt] || d.mt : '';
+          const kind = d.k ? KIND_LABELS[d.k] || d.k : '';
           const mediaIconHtml = d.mt && MEDIA_ICON_PATHS[d.mt] ? mediaIcon(d.mt, 'w-3.5 h-3.5 shrink-0') : '';
-          const link = d.d ? `https://doi.org/${escapeHtml(d.d)}` : escapeHtml(d.u || '');
-          const matched = score > 0 ? `<span class="ml-auto text-xs text-teal-700 dark:text-teal-300">${semantic ? 'similarity' : 'score'} ${score.toFixed(2)}</span>` : '';
+          // A DOI stored with its full URL must not become
+          // https://doi.org/https://doi.org/... — strip the prefix first.
+          const doi = String(d.d || '').replace(/^https?:\/\/(dx\.)?doi\.org\//i, '');
+          const link = doi ? `https://doi.org/${escapeHtml(doi)}` : escapeHtml(d.u || '');
+          const fileBadge = entry.files
+            ? `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300" title="Matching attached files">${mediaIcon('paperclip', 'w-3.5 h-3.5 shrink-0')}${entry.files} file${entry.files === 1 ? '' : 's'}</span>`
+            : '';
+          const viaFileNote = entry.viaFile
+            ? `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200" title="Only the attached file matched this search">matched via attachment</span>`
+            : '';
+          const kindBadge = kind
+            ? `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-neutral-200 text-neutral-700 dark:bg-neutral-600 dark:text-neutral-100">${escapeHtml(kind)}</span>`
+            : '';
+          const parentLine = d.k && d.pt && state.byKey.get(d.pt) !== undefined
+            ? `<p class="text-xs text-neutral-400 dark:text-neutral-500 mb-2">attached to: ${escapeHtml(state.docs[state.byKey.get(d.pt)].t)}</p>`
+            : '';
           return `
-          <article class="bg-white dark:bg-neutral-800 rounded-xl border border-teal-100 dark:border-neutral-700 p-5">
+          <article id="record-${escapeHtml(d.i)}" class="bg-white dark:bg-neutral-800 rounded-xl border border-teal-100 dark:border-neutral-700 p-5">
             <div class="flex flex-wrap items-center gap-2 mb-2 text-xs">
+              ${kindBadge}
               ${media ? `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">${mediaIconHtml}${escapeHtml(media)}</span>` : ''}
+              ${fileBadge}
+              ${viaFileNote}
               ${pillar ? `<span class="px-2 py-1 rounded-full bg-teal-100 text-teal-800">${escapeHtml(pillar)}</span>` : ''}
               ${d.y ? `<span class="text-neutral-500">${escapeHtml(d.y)}</span>` : ''}
               ${d.j ? `<span class="text-neutral-400">• ${escapeHtml(d.j)}</span>` : ''}
-              ${matched}
             </div>
+            ${parentLine}
             <h3 class="serif text-lg font-bold text-ink dark:text-white mb-2 leading-snug">
               ${link ? `<a href="${link}" target="_blank" rel="noopener noreferrer" class="hover:text-teal-800 dark:hover:text-teal-300 transition-colors">${escapeHtml(d.t)}</a>` : escapeHtml(d.t)}
             </h3>
             ${(d.a || []).length ? `<p class="text-sm text-neutral-600 dark:text-neutral-400 mb-2">${escapeHtml(d.a.slice(0, 4).join(', '))}${d.a.length > 4 ? ' et al.' : ''}</p>` : ''}
-            ${d.b ? `<p class="text-sm text-neutral-600 dark:text-neutral-300 line-clamp-3">${escapeHtml(d.b)}${d.b.length >= 240 ? '…' : ''}</p>` : ''}
+            ${d.b ? `<p class="text-sm text-neutral-600 dark:text-neutral-300 line-clamp-3">${escapeHtml(d.b)}${String(d.b).length >= 4000 ? '…' : ''}</p>` : ''}
             <div class="mt-3 flex flex-wrap gap-2">
               ${(d.g || []).slice(0, 5).map((t) => `<span class="text-xs px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300">${escapeHtml(t)}</span>`).join('')}
-              ${link ? `<a href="${link}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-teal-800 dark:text-teal-300 hover:underline ml-auto">${d.d ? 'View DOI' : 'View source'} →</a>` : ''}
+              ${link ? `<a href="${link}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-teal-800 dark:text-teal-300 hover:underline ml-auto">${doi ? 'View DOI' : 'View source'} →</a>` : ''}
             </div>
           </article>`;
         })
         .join('');
-      if (state.full && results.length > shown.length) {
-        els.results.innerHTML += `<div class="text-center pt-2"><button id="load-more" type="button" class="rounded-lg border border-teal-200 dark:border-neutral-600 px-4 py-2 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-neutral-700">Load more (${results.length - shown.length} remaining)</button></div>`;
-        document.getElementById('load-more').addEventListener('click', () => {
-          state.page++;
-          render(results, elapsedMs, semantic);
-        });
-      }
     }
-    const capNote = !state.full && !semantic && state.matchTotal > results.length
-      ? ` · showing ${results.length} of ${state.matchTotal}`
-      : '';
-    els.count.textContent = `${results.length} result${results.length === 1 ? '' : 's'}${semantic ? ` (semantic, ${state.semanticSource || 'edge'})` : ''}${capNote}`;
-    els.latency.textContent = `${elapsedMs} ms`;
-    updateMediaNote();
+    if (state.full && results.length > shown.length) {
+      els.results.innerHTML += `<div class="text-center pt-2"><button id="load-more" type="button" class="rounded-lg border border-teal-200 dark:border-neutral-600 px-4 py-2 text-sm font-medium text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-neutral-700">Load more (${results.length - shown.length} remaining)</button></div>`;
+      document.getElementById('load-more').addEventListener('click', () => {
+        state.page++;
+        render(results, elapsedMs, semantic);
+      });
+    }
+
+    // Count line — plain and positive. No jargon, no scores, no mode drama.
+    // The "rows matched" note only makes sense when a query actually ran.
+    const rowsNote = state.query && state.rowTotal > state.matchTotal ? ` (${state.rowTotal} rows matched)` : '';
+    if (state.full) {
+      els.count.textContent = `Search all — showing ${shown.length} of ${state.matchTotal} items${rowsNote}`;
+      els.previewMode.classList.remove('hidden');
+    } else {
+      els.previewMode.classList.add('hidden');
+      const capNote = state.matchTotal > results.length
+        ? ` · showing ${results.length} of ${state.matchTotal} — press Search all to see everything`
+        : '';
+      els.count.textContent = `${state.matchTotal} item${state.matchTotal === 1 ? '' : 's'}${rowsNote}${capNote}`;
+    }
+    els.latency.textContent = '';
   }
 
-  /**
-   * Tell the reader media matched even when it is filtered out, with a one-click
-   * way to include it. The count comes from the index already in memory, so this
-   * costs no request.
-   */
   function updateMediaNote() {
     const n = state.mediaHidden;
-    if (!n || state.includeMedia || !state.query) {
+    if (!n || state.includeMedia) {
       els.mediaNote.classList.add('hidden');
       els.mediaNote.innerHTML = '';
       return;
     }
     els.mediaNote.classList.remove('hidden');
-    els.mediaNote.innerHTML = `${n} media result${n === 1 ? '' : 's'} included · <button id="media-show" type="button" class="underline hover:no-underline">show</button>`;
+    els.mediaNote.innerHTML = `${n} media result${n === 1 ? '' : 's'} hidden · <button id="media-show" type="button" class="underline hover:no-underline">show</button>`;
     document.getElementById('media-show').addEventListener('click', () => {
       els.media.checked = true;
       state.includeMedia = true;
       renderMediaTypes();
-      run({ full: state.full });
+      run();
     });
   }
 
-  /**
-   * The media type chips (Video / Audio / Images / Slides) with counts, shown
-   * only while media is included. Built once from the facets, restyled on
-   * every selection change.
-   */
   function renderMediaTypes() {
-    const list = state.facets.media || [];
+    const list = (state.pool && state.pool.facets.media) || [];
     const total = list.reduce((n, x) => n + x.v, 0);
     els.mediaTotal.textContent = total ? ` (${total})` : '';
     els.mediaTypes.classList.toggle('hidden', !state.includeMedia);
+    els.mediaTypes.classList.toggle('flex', state.includeMedia);
     if (!state.includeMedia) return;
-
     if (!els.mediaTypes.dataset.built) {
       els.mediaTypes.innerHTML =
         `<button type="button" data-mt="" class="media-type rounded-full border px-3 py-1 text-xs font-medium">All types</button>` +
@@ -398,176 +663,307 @@
           )
           .join('');
       els.mediaTypes.dataset.built = '1';
-      els.mediaTypes.querySelectorAll('.media-type').forEach((b) =>
-        b.addEventListener('click', () => {
-          const mt = b.dataset.mt || '';
-          state.mediaType = mt && state.mediaType === mt ? '' : mt;
-          renderMediaTypes();
-          syncUrl();
-          run({ full: state.full });
-        }),
-      );
+      els.mediaTypes.querySelectorAll('.media-type').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.mediaType = btn.getAttribute('data-mt') || '';
+          if (state.mediaType && !els.media.checked) {
+            els.media.checked = true;
+            state.includeMedia = true;
+            renderMediaTypes();
+          }
+          run();
+        });
+      });
     }
-    els.mediaTypes.querySelectorAll('.media-type').forEach((b) => {
-      const active = (b.dataset.mt || '') === state.mediaType;
-      b.className =
-        'media-type inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ' +
-        (active
-          ? 'border-amber-600 bg-amber-600 text-white'
-          : 'border-amber-300 bg-white text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-neutral-800 dark:text-amber-200');
-    });
   }
 
-  /** Keep the URL shareable: ?q=...&media=all|video|audio|image|slides */
-  function syncUrl() {
-    const params = new URLSearchParams(location.search);
-    if (state.query) params.set('q', state.query);
-    else params.delete('q');
-    if (state.includeMedia) params.set('media', state.mediaType || 'all');
-    else params.delete('media');
-    const qs = params.toString();
-    history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
-  }
-
-  let debounce;
-  async function run(opts) {
-    const full = Boolean(opts && opts.full);
-    state.full = full;
-    if (full) state.page = 1;
-    const query = els.q.value.trim();
-    state.query = query;
-    const t0 = performance.now();
-
-    // The records arrive from R2 on first use; without them nothing can be scored.
-    if ((query || state.mediaType) && !(await loadDocs())) return;
-
-    let scores = null;
-    if (state.mode === 'semantic' && query) {
-      if (state.loadingSemantic) return;
-      state.loadingSemantic = true;
-      els.count.textContent = 'Searching by meaning…';
-      try {
-        scores = await semanticScore(query, full ? 100 : 20);
-      } catch (err) {
-        // The layering rule: when the embedding path is down (the day's AI
-        // budget spent, a vendor outage), keyword matches fill in so the
-        // visitor still gets a working page. The note names the mode honestly
-        // but quietly — the old behaviour (an error line and zero results) is
-        // what made an outage feel like a broken site.
-        state.loadingSemantic = false;
-        const kwScores = keywordScore(query);
-        const kwResults = filterAndRank(kwScores);
-        render(kwResults, Math.round(performance.now() - t0), false);
-        els.count.textContent = 'Showing keyword matches — meaning search is briefly unavailable.';
-        return;
-      }
-      state.loadingSemantic = false;
-    } else if (query) {
-      scores = keywordScore(query);
+  function renderFacets() {
+    const facets = (state.pool && state.pool.facets) || { pillars: [], years: [], tags: [], collections: [] };
+    for (const { k, v } of facets.pillars || []) {
+      els.pillar.add(new Option(`${PILLAR_NAMES[k] || k} (${v})`, k));
     }
-
-    const results = filterAndRank(scores);
-    render(results, Math.round(performance.now() - t0), state.mode === 'semantic');
-    syncUrl();
-  }
-
-  function schedule() {
-    clearTimeout(debounce);
-    debounce = setTimeout(run, 180);
+    for (const { k, n, v } of facets.collections || []) {
+      els.collection.add(new Option(`${n || k} (${v})`, k));
+    }
+    for (const { k, v } of facets.years || []) {
+      els.year.add(new Option(`${k} (${v})`, String(k)));
+    }
+    for (const { k, v } of facets.tags || []) {
+      els.tag.add(new Option(`${k} (${v})`, k));
+    }
   }
 
   function setLoading(msg) {
     els.count.textContent = msg;
   }
 
+  // Filters live behind the disclosure button so the search canvas stays the
+  // hero. The badge counts active filters; deep links open the panel.
+  let filtersOpen = false;
+  function setFiltersOpen(open) {
+    filtersOpen = open;
+    els.filtersPanel.classList.toggle('hidden', !open);
+    els.filtersToggle.setAttribute('aria-expanded', String(open));
+  }
+  function activeFilterCount() {
+    let n = 0;
+    if (els.pillar.value) n++;
+    if (els.collection.value) n++;
+    if (els.year.value) n++;
+    if (els.tag.value) n++;
+    if (state.includeMedia || state.mediaType) n++;
+    if (state.andMode) n++;
+    if (state.literal) n++;
+    return n;
+  }
+  function updateFiltersBadge() {
+    const n = activeFilterCount();
+    els.filtersCount.textContent = String(n);
+    els.filtersCount.classList.toggle('hidden', n === 0);
+  }
+
+  // The search canvas: the glorified empty state that doubles as the loading
+  // screen. Curated examples, mode-aware headlines, staggered reveal. Clicking
+  // an example runs it the moment the library is ready (runs are queued).
+  const CANVAS_ICONS = {
+    search: '<circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path>',
+    sparkle: '<path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"></path>',
+  };
+  const canvasIcon = (k, cls) =>
+    `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CANVAS_ICONS[k] || ''}</svg>`;
+
+  function renderPlaceholder() {
+    const kw = EXAMPLES.keyword || [];
+    const sem = EXAMPLES.semantic || [];
+    const media = EXAMPLES.media || [];
+    const semantic = state.mode === 'semantic';
+    const headline = semantic
+      ? 'Search by meaning, in your own words.'
+      : 'Every record. Every file. One search.';
+    const sub = semantic
+      ? 'Everyday words find Sanskrit terms, practitioner phrasing and scientific names alike.'
+      : 'Titles, authors, journals, tags and full abstracts — even the filenames of attached PDFs.';
+    const tip = semantic
+      ? 'Tip — everyday words work best; meaning search reads across vocabularies.'
+      : 'Tip — press Enter at any time to see every match.';
+    let step = 0;
+    const rise = (cls) => `class="searchx-rise ${cls}" style="animation-delay:${(step++) * 55}ms"`;
+    const chip = (icon, label, attrs, cls) =>
+      `<button type="button" ${attrs} class="searchx-rise ${cls} inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-2 rounded-full border px-3.5 sm:px-4 py-2 text-sm font-medium transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400" style="animation-delay:${(step++) * 45}ms">${icon}<span>${escapeHtml(label)}</span></button>`;
+    const groups = [];
+    if (semantic && sem.length) {
+      groups.push(
+        `<h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mt-6 mb-2.5">Try one of these</h3>` +
+        `<div class="flex flex-wrap gap-2 sm:gap-2.5">${sem.map((s) => chip(canvasIcon('sparkle', 'w-4 h-4 shrink-0'), s, `data-q="${escapeHtml(s)}"`, 'bg-amber-50/90 border-amber-200 text-amber-900 hover:bg-amber-100 hover:border-amber-300 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-200 dark:hover:bg-amber-950/70')).join('')}</div>`,
+      );
+    } else {
+      if (kw.length) {
+        groups.push(
+          `<h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mt-6 mb-2.5">Try one of these</h3>` +
+          `<div class="flex flex-wrap gap-2 sm:gap-2.5">${kw.map((s) => chip(canvasIcon('search', 'w-4 h-4 shrink-0'), s, `data-q="${escapeHtml(s)}"`, 'bg-white/90 border-teal-200 text-teal-800 hover:bg-teal-50 hover:border-teal-300 dark:bg-neutral-800/80 dark:border-neutral-600 dark:text-teal-300 dark:hover:bg-neutral-700')).join('')}</div>`,
+        );
+      }
+      if (sem.length) {
+        groups.push(
+          `<h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mt-6 mb-2.5">Or search by meaning</h3>` +
+          `<div class="flex flex-wrap gap-2 sm:gap-2.5">${sem.map((s) => chip(canvasIcon('sparkle', 'w-4 h-4 shrink-0'), s, `data-q="${escapeHtml(s)}" data-mode="semantic"`, 'bg-white/90 border-amber-200 text-amber-900 hover:bg-amber-50 hover:border-amber-300 dark:bg-neutral-800/80 dark:border-amber-900/50 dark:text-amber-200 dark:hover:bg-neutral-700')).join('')}</div>`,
+        );
+      }
+    }
+    if (media.length) {
+      groups.push(
+        `<h3 class="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500 dark:text-neutral-400 mt-6 mb-2.5">Browse by format</h3>` +
+        `<div class="flex flex-wrap gap-2 sm:gap-2.5">${media.map((m) => chip(mediaIcon(m.media, 'w-4 h-4 shrink-0'), m.label, `data-media="${escapeHtml(m.media)}"`, 'bg-white/90 border-neutral-300 text-neutral-700 hover:bg-neutral-50 hover:border-neutral-400 dark:bg-neutral-800/80 dark:border-neutral-600 dark:text-neutral-200 dark:hover:bg-neutral-700')).join('')}</div>`,
+      );
+    }
+    els.results.innerHTML = `
+      <section class="searchx-canvas relative overflow-hidden rounded-2xl border border-teal-100 dark:border-neutral-700 bg-gradient-to-b from-teal-50/80 via-white to-white dark:from-neutral-800 dark:via-neutral-800 dark:to-neutral-800 p-5 sm:p-7 lg:p-9" aria-label="Search suggestions">
+        <div class="pointer-events-none absolute -top-16 -right-16 h-56 w-56 rounded-full bg-teal-100/50 dark:bg-teal-900/20 blur-2xl" aria-hidden="true"></div>
+        <p ${rise('text-[11px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-teal-700 dark:text-teal-300')}>Search the collection</p>
+        <h2 ${rise('serif text-xl sm:text-2xl lg:text-3xl font-bold text-ink dark:text-white mt-2 leading-snug')}>${escapeHtml(headline)}</h2>
+        <p ${rise('text-sm sm:text-base text-neutral-600 dark:text-neutral-300 mt-2 max-w-2xl')}>${escapeHtml(sub)}</p>
+        <div class="mt-2">${groups.join('')}</div>
+        <p ${rise('text-xs text-neutral-400 dark:text-neutral-500 mt-6')}>${escapeHtml(tip)}</p>
+      </section>`;
+    els.results.querySelectorAll('button[data-q], button[data-media]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.q) {
+          els.q.value = btn.dataset.q;
+          if (btn.dataset.mode === 'semantic' && state.mode !== 'semantic') setMode('semantic');
+          else run();
+        } else if (btn.dataset.media) {
+          state.includeMedia = true;
+          els.media.checked = true;
+          state.mediaType = btn.dataset.media;
+          setFiltersOpen(true);
+          renderMediaTypes();
+          run();
+        }
+      });
+    });
+  }
+
+  function renderLoadError(message) {
+    els.results.innerHTML = `<div class="rounded-xl border border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-950/30 p-6 text-center"><p class="text-sm font-medium text-red-800 dark:text-red-200 mb-3">${escapeHtml(message)}</p><button id="retry-load" type="button" class="rounded-lg bg-teal-800 px-4 py-2 text-sm font-medium text-white hover:bg-teal-900">Try again</button></div>`;
+    document.getElementById('retry-load').addEventListener('click', () => {
+      poolPromise = null;
+      renderPlaceholder();
+      run();
+    });
+  }
+
   function setMode(mode) {
     state.mode = mode;
-    els.modeBtns.forEach((b) => {
-      const on = b.id === `mode-${mode}`;
-      b.setAttribute('aria-pressed', String(on));
-      b.classList.toggle('bg-teal-800', on);
-      b.classList.toggle('text-white', on);
-      b.classList.toggle('bg-white', !on);
-      b.classList.toggle('dark:bg-neutral-800', !on);
-      b.classList.toggle('text-teal-800', !on);
-      b.classList.toggle('dark:text-teal-300', !on);
-    });
-    els.modeHint.textContent =
+    document.getElementById('mode-keyword').classList.toggle('bg-teal-800', mode === 'keyword');
+    document.getElementById('mode-keyword').classList.toggle('text-white', mode === 'keyword');
+    document.getElementById('mode-keyword').classList.toggle('bg-white', mode !== 'keyword');
+    document.getElementById('mode-keyword').classList.toggle('dark:bg-neutral-800', mode !== 'keyword');
+    document.getElementById('mode-keyword').classList.toggle('text-teal-800', mode !== 'keyword');
+    document.getElementById('mode-keyword').classList.toggle('dark:text-teal-300', mode !== 'keyword');
+    document.getElementById('mode-semantic').classList.toggle('bg-teal-800', mode === 'semantic');
+    document.getElementById('mode-semantic').classList.toggle('text-white', mode === 'semantic');
+    document.getElementById('mode-semantic').classList.toggle('bg-white', mode !== 'semantic');
+    document.getElementById('mode-semantic').classList.toggle('dark:bg-neutral-800', mode !== 'semantic');
+    document.getElementById('mode-semantic').classList.toggle('text-teal-800', mode !== 'semantic');
+    document.getElementById('mode-semantic').classList.toggle('dark:text-teal-300', mode !== 'semantic');
+    document.getElementById('mode-keyword').setAttribute('aria-pressed', String(mode === 'keyword'));
+    document.getElementById('mode-semantic').setAttribute('aria-pressed', String(mode === 'semantic'));
+    els.modeHintText.textContent =
       mode === 'keyword'
-        ? `Keyword search matches titles, authors, tags and abstracts across all ${state.meta.total} items.`
+        ? 'Keyword search matches titles, authors, tags, journals and full abstracts across the whole library.'
         : 'Semantic search matches meaning across vocabularies — Sanskrit, practitioner, scientific and everyday wording.';
+    if (!state.pool) renderPlaceholder();
     run();
   }
 
-  // The document records live in R2 and are served by /api/search-index; what the
-  // page renders inline is only meta + facets, so the controls and the item
-  // count appear immediately and the ~12 MB payload downloads once, on demand.
-  async function loadMeta() {
+  function syncUrl() {
     try {
-      return await (await fetch('/data/search-meta.json')).json();
+      const params = new URLSearchParams();
+      if (state.query) params.set('q', state.query);
+      if (state.mediaType) params.set('media', state.mediaType);
+      if (state.mode === 'semantic') params.set('mode', 'semantic');
+      if (state.full) params.set('full', '1');
+      const qs = params.toString();
+      history.replaceState(null, '', qs ? `/search/?${qs}` : '/search/');
     } catch {
-      return { meta: { total: 0 }, facets: { pillars: [], years: [], tags: [], collections: [], media: [] } };
+      // URL sync is cosmetic; never let it break a search.
     }
   }
 
-  async function loadDocs() {
-    if (state.index) return state.index;
-    setLoading('Loading the collection…');
-    try {
-      const res = await fetch('/api/search-index', { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const docs = await res.json();
-      state.index = { docs: docs.docs || [], meta: state.meta, facets: state.facets };
-      return state.index;
-    } catch (err) {
-      setLoading('Could not load the collection: ' + (err as Error).message);
-      return null;
+  let debounce;
+  async function doRun(opts) {
+    // Sticky modes: typing, filtering and switching mode keep the current
+    // state. Only an explicit toggle changes it ("Search all" passes
+    // full:true; "Back to quick preview" passes full:false).
+    if (opts && typeof opts.full === 'boolean') state.full = opts.full;
+    if (opts && typeof opts.literal === 'boolean') state.literal = opts.literal;
+    if (state.full) state.page = 1;
+
+    if (!(await loadPool())) return;
+
+    // Drop ephemeral metadata-rendered semantic docs from a previous query so
+    // they never leak into keyword scans.
+    if (state.syntheticCount) {
+      state.docs.length -= state.syntheticCount;
+      state.prep.length -= state.syntheticCount;
+      state.syntheticCount = 0;
     }
+
+    const query = els.q.value.trim();
+    state.query = query;
+    const t0 = performance.now();
+
+    // No query and no filters: show the curated examples instead of a wall of
+    // arbitrary records — and never a technical loading state.
+    if (!query && !state.mediaType && !els.pillar.value && !els.collection.value && !els.year.value && !els.tag.value) {
+      renderPlaceholder();
+      els.count.textContent = 'Explore the vast library — try an example below';
+      els.latency.textContent = '';
+      updateFiltersBadge();
+      syncUrl();
+      return;
+    }
+
+    // The pool is loaded above before anything touches the docs — an empty
+    // query with filters active used to crash on a null index.
+    let scores = null;
+    if (state.mode === 'semantic' && query) {
+      if (state.loadingSemantic) return;
+      state.loadingSemantic = true;
+      els.count.textContent = 'Searching by meaning…';
+      try {
+        const semanticScores = await semanticScore(query, state.full ? 100 : 20);
+        if (state.full) {
+          // Hybrid union: meaning-ranked hits first, then every keyword match.
+          scores = new Map(semanticScores);
+          const kw = keywordScore(query, state.andMode) || new Map();
+          for (const [idx, w] of kw) if (!scores.has(idx)) scores.set(idx, w);
+        } else {
+          scores = semanticScores;
+        }
+      } catch (err) {
+        // Meaning search is briefly unavailable: show matches from the library
+        // without making the reader read about it. The reason lands in the
+        // console for diagnostics only.
+        state.loadingSemantic = false;
+        console.warn('Semantic search unavailable, showing keyword matches:', String(err && err.message || err).slice(0, 160));
+        const kwScores = keywordScore(query, state.andMode);
+        const kwResults = filterAndRank(kwScores);
+        render(kwResults, Math.round(performance.now() - t0), false);
+        return;
+      }
+      state.loadingSemantic = false;
+    } else if (query) {
+      scores = keywordScore(query, state.andMode);
+    }
+
+    const results = filterAndRank(scores);
+    render(results, Math.round(performance.now() - t0), state.mode === 'semantic' && Boolean(query));
+    updateMediaNote();
+    updateFiltersBadge();
+    syncUrl();
+  }
+
+  // Serialise runs: every search renders in the order it was requested, and a
+  // slow pool load can never let an older result overwrite a newer one.
+  // Errors surface in the count line — a silent swallow is what once made the
+  // page look stuck on "Loading" forever.
+  let runChain = Promise.resolve();
+  function run(opts) {
+    runChain = runChain
+      .then(() => doRun(opts))
+      .catch((err) => {
+        els.count.textContent = 'Something went wrong: ' + (err && err.message ? err.message : err);
+      });
+    return runChain;
   }
 
   async function init() {
-    const meta = await loadMeta();
-    state.meta = meta.meta || { total: 0 };
-    state.facets = meta.facets || { pillars: [], years: [], tags: [], collections: [], media: [] };
-    els.totalHint.textContent = String(state.meta.total);
-    els.modeHint.textContent = `Keyword search matches titles, authors, tags and abstracts across all ${state.meta.total} items.`;
-
-    // Populate facets
-    for (const { k, v } of state.facets.pillars) {
-      els.pillar.add(new Option(`${PILLAR_NAMES[k] || k} (${v})`, k));
-    }
-    for (const { k, n, v } of state.facets.collections || []) {
-      els.collection.add(new Option(`${n || k} (${v})`, k));
-    }
-    for (const { k, v } of state.facets.years.slice(0, 40)) {
-      els.year.add(new Option(`${k} (${v})`, String(k)));
-    }
-    for (const { k, v } of state.facets.tags.slice(0, 60)) {
-      els.tag.add(new Option(`${k} (${v})`, k));
-    }
-
-    // Media state can arrive from a link: ?media=all|video|audio|image|slides
-    const params = new URLSearchParams(location.search);
-    const mediaParam = params.get('media');
-    if (mediaParam) {
-      state.includeMedia = true;
-      els.media.checked = true;
-      if (['video', 'audio', 'image', 'slides'].includes(mediaParam)) state.mediaType = mediaParam;
-    }
-    renderMediaTypes();
-
-    // Semantic search is served from the edge, so nothing is downloaded up front.
-    // The local 4.7 MB MiniLM index is fetched only if the edge is unreachable.
+    renderPlaceholder();
     document.getElementById('mode-semantic').addEventListener('click', () => setMode('semantic'));
     document.getElementById('mode-keyword').addEventListener('click', () => setMode('keyword'));
+    els.filtersToggle.addEventListener('click', () => setFiltersOpen(!filtersOpen));
+
     els.media.addEventListener('change', () => {
       state.includeMedia = els.media.checked;
       if (!state.includeMedia) state.mediaType = '';
       renderMediaTypes();
-      run({ full: state.full });
+      run();
     });
+    els.and.addEventListener('change', () => {
+      state.andMode = els.and.checked;
+      run();
+    });
+    els.literal.addEventListener('change', () => {
+      state.literal = els.literal.checked;
+      els.kindWrap.classList.toggle('hidden', !state.literal);
+      els.kindWrap.classList.toggle('flex', state.literal);
+      run();
+    });
+    els.kind.addEventListener('change', () => run());
+    els.previewMode.addEventListener('click', () => run({ full: false }));
 
-    [els.pillar, els.collection, els.year, els.tag].forEach((el) => el.addEventListener('change', () => run({ full: state.full })));
+    [els.pillar, els.collection, els.year, els.tag].forEach((el) => el.addEventListener('change', () => run()));
     els.q.addEventListener('input', schedule);
     const searchAll = () => {
       clearTimeout(debounce);
@@ -581,21 +977,46 @@
       }
     });
 
+    // Deep links: ?q=, ?media=, ?collection=, ?mode=semantic.
+    const params = new URLSearchParams(location.search);
+    const mediaParam = params.get('media');
+    if (mediaParam) {
+      state.includeMedia = true;
+      els.media.checked = true;
+      if (['video', 'audio', 'image', 'slides'].includes(mediaParam)) state.mediaType = mediaParam;
+    }
+    // Deep links that pre-set controls open the panel so the state is visible.
+    const collectionParam = params.get('collection');
+    if (mediaParam || collectionParam) setFiltersOpen(true);
+    if (params.get('mode') === 'semantic') state.mode = 'semantic';
     const initial = params.get('q');
-    if (initial) {
-      els.q.value = initial;
-      run();                      // a deep-linked search must run on first paint
-    } else if (state.mediaType) {
-      run();                      // browsing one media type with no query
-    } else {
-      render([], 0, false);
-      els.count.textContent = `${state.meta.total} items indexed`;
+    const deepFull = params.get('full') === '1' || Boolean(location.hash.startsWith('#record-'));
+
+    const pool = await loadPool();
+    if (!pool) return;
+    renderFacets();
+    if (collectionParam) {
+      // Only apply if the collection exists in the pool's facets.
+      const known = (pool.facets.collections || []).some((c) => c.k === collectionParam);
+      if (known) els.collection.value = collectionParam;
+    }
+    if (initial) els.q.value = initial;
+    if (state.mediaType) renderMediaTypes();
+
+    await run({ full: deepFull });
+
+    // Hero results link to /search/?q=…#record-<key> — scroll the linked
+    // record into view once its card is rendered.
+    if (location.hash.startsWith('#record-')) {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (target) target.scrollIntoView({ block: 'center' });
     }
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
+  function schedule() {
+    clearTimeout(debounce);
+    debounce = setTimeout(run, 180);
   }
+
+  init();
 </script>
