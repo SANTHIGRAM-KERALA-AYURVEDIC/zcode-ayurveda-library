@@ -86,11 +86,20 @@ function loadLibraryRecords(): Map<string, LibraryRecord> {
 
 const libraryRecords = loadLibraryRecords();
 
-// Media entry points for the hero: counts by class over the whole library.
+// Media entry points for the hero: counts by class over the WHOLE Zotero
+// group. group-media-counts.json is generated from the verified Search-All
+// pool (all 20 collections, non-trash); when absent (fresh checkout before a
+// pool build) fall back to the local Theme-mirror counts.
 const mediaCounts = (() => {
-  const counts: Record<string, number> = {};
-  for (const r of libraryRecords.values()) if (r.mt) counts[r.mt] = (counts[r.mt] || 0) + 1;
-  return Object.entries(counts).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v);
+  try {
+    const group = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'src', 'data', 'group-media-counts.json'), 'utf8'));
+    const counts: Record<string, number> = { video: group.video, image: group.image, slides: group.slides, audio: group.audio };
+    return Object.entries(counts).filter(([, v]) => v > 0).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v);
+  } catch {
+    const counts: Record<string, number> = {};
+    for (const r of libraryRecords.values()) if (r.mt) counts[r.mt] = (counts[r.mt] || 0) + 1;
+    return Object.entries(counts).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v);
+  }
 })();
 
 // Cross-vocabulary concept map from the GOAL "Semantic Discovery" panels:
