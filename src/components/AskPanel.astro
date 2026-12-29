@@ -96,20 +96,33 @@ const SUGGESTIONS = [
     .replace(/\x3E/g, '\x26gt;').replace(/\x22/g, '\x26quot;')
     .replace(/\x27/g, '\x26\x2339;');
 
-  // Convert markdown-style formatting to HTML for clean display
+  // Convert markdown-style formatting to HTML with real block structure:
+  // one line per block (so line breaks always survive), "- " lines as bullets,
+  // blank lines as spacing, bare URLs as one-pass hyperlinks.
   function formatMarkdown(text) {
     const html = esc(text)
       .replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold">$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/__([^_]+)__/g, '<strong class="font-semibold">$1</strong>');
-    // Bare URLs become real hyperlinks in ONE pass (never re-scanned, so the
-    // href of an anchor this pass created is never matched again).
-    // Trailing punctuation stays outside the link.
-    return html.replace(/https?:\/\/[^\s<>"]+/g, (m) => {
+    const linked = html.replace(/https?:\/\/[^\s<>"]+/g, (m) => {
       const trail = (m.match(/[.,;:)\]}]+$/) || [''])[0];
       const url = trail ? m.slice(0, -trail.length) : m;
+      // Zotero item URLs stay plain text: the group library is public, so a
+      // clickable link would expose the whole library to any visitor.
+      if (/zotero\.org/i.test(url)) return m;
       return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="text-teal-800 underline hover:no-underline dark:text-teal-300">${url}</a>${trail}`;
     });
+    const out = [];
+    for (const ln of linked.split('\n')) {
+      const t = ln.replace(/\s+$/, '');
+      if (!t.trim()) { out.push('<div class="h-3"></div>'); continue; }
+      if (/^\s*-\s+/.test(t)) {
+        out.push('<div class="pl-4">&#8226; ' + t.replace(/^\s*-\s+/, '') + '</div>');
+        continue;
+      }
+      out.push('<div>' + t + '</div>');
+    }
+    return out.join('');
   }
 
   // Citations render as [n] in the answer and as a numbered list below, so a
@@ -158,15 +171,15 @@ const SUGGESTIONS = [
 
       if (data.ok) {
         status.textContent = '';
-        answer.innerHTML = `<p class="whitespace-pre-wrap rounded-lg bg-cream p-4 text-ink dark:bg-neutral-900 dark:text-white">${linkify(formatMarkdown(data.answer))}</p>`;
-        renderSources(data.sources || [], true);
+        answer.innerHTML = `<div class="rounded-lg bg-cream p-4 text-ink dark:bg-neutral-900 dark:text-white">${linkify(formatMarkdown(data.answer))}</div>`;
+        renderSources(data.sources || [], true, data.otherSources || []);
         history.push({ question: q, answer: data.answer });
         if (history.length > 4) history.shift();
       } else {
         // A generation failure still returns the matched records, so say what
         // happened and show them rather than leaving a blank panel.
         status.textContent = data.error || 'Something went wrong.';
-        renderSources(data.sources || [], false);
+        renderSources(data.sources || [], false, data.otherSources || []);
       }
     } catch (err) {
       status.textContent = 'Could not reach the answer service: ' + err.message;
@@ -205,14 +218,47 @@ const SUGGESTIONS = [
     if (stageTimer) clearTimeout(stageTimer);
   }
 
-  function renderSources(list, answered) {
+  function renderSources(list, answered, other = []) {
+    const MEDIA = { video: 'Video', audio: 'Audio', image: 'Image', slides: 'Slides' };
+    // Same inline stroke icons as the hero/search chips: emoji render smaller
+    // on macOS than on Windows, so the media pills looked different per
+    // platform. Stroke icons inherit currentColor and are identical everywhere.
+    const MEDIA_PATHS = {
+      video:
+        '<polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>',
+      audio:
+        '<path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>',
+      image:
+        '<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>',
+      slides:
+        '<path d="M2 3h20"></path><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"></path><path d="m7 21 5-5 5 5"></path>',
+    };
+    const mediaIcon = (k, cls) =>
+      `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MEDIA_PATHS[k] || ''}</svg>`;
+    // Media near the question that was not used to ground the answer. Listed
+    // after the cited records, never numbered, so [n] always means a record the
+    // model actually read.
+    const otherHtml = other.length
+      ? `<div class="pt-3 space-y-1">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Other sources (media)</h3>
+          ${other.map((s) => `<div class="flex items-center gap-2 text-sm">
+            <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">${s.media && MEDIA_PATHS[s.media] ? mediaIcon(s.media, 'w-3.5 h-3.5 shrink-0') : ''}${esc(MEDIA[s.media] || s.media || 'Media')}</span>
+            ${s.href
+              ? `<a href="${esc(s.href)}" target="_blank" rel="noopener noreferrer" class="font-medium text-ink hover:text-teal-800 dark:text-white dark:hover:text-teal-300">${esc(s.title)}</a>`
+              : `<span class="font-medium text-ink dark:text-white">${esc(s.title)}</span><span class="text-xs text-neutral-400 dark:text-neutral-500">· Link not available</span>`}
+          </div>`).join('')}
+        </div>`
+      : '';
     if (!list.length) {
       // Under a served answer (e.g. a stored answer whose record list is the
       // record itself) an empty list must stay silent — "no records match"
       // under a perfectly good answer reads as a fault. The line is only for
       // the failure path, where the panel genuinely has nothing to show.
-      if (answered) return;
-      sources.innerHTML = '<p class="text-sm text-neutral-500 dark:text-neutral-400">No records in the collection match this question.</p>';
+      if (answered) {
+        sources.innerHTML = otherHtml;
+        return;
+      }
+      sources.innerHTML = '<p class="text-sm text-neutral-500 dark:text-neutral-400">No records in the collection match this question.</p>' + otherHtml;
       return;
     }
     sources.innerHTML =
@@ -229,6 +275,6 @@ const SUGGESTIONS = [
             ${typeof s.score === 'number' ? `<p class="text-xs text-neutral-400">relevance ${s.score.toFixed(2)}</p>` : ''}
           </div>
         </div>`;
-      }).join('');
+      }).join('') + otherHtml;
   }
 </script>

@@ -89,7 +89,7 @@ const PILLAR_IMAGE: Record<string, string> = {
             <div class="mt-2 min-h-12 border-l-2 border-teal-200 pl-3 dark:border-neutral-600">
               <p class="line-clamp-3 text-xs text-neutral-600 dark:text-neutral-300" set:html={formatFindings(c.findings)}></p>
             </div>
-          ) : (c.impact ? <p class="mt-2 min-h-12 text-sm text-neutral-600 dark:text-neutral-300">{c.impact}</p> : null)}
+          ) : (c.impact ? <p class="mt-2 min-h-12 line-clamp-3 text-sm text-neutral-600 dark:text-neutral-300">{c.impact}</p> : null)}
           {c.provenance && (
             <p class="mt-2 text-xs italic text-copper-700 dark:text-copper-300">{c.provenance}</p>
           )}
@@ -112,7 +112,7 @@ const PILLAR_IMAGE: Record<string, string> = {
   </div>
 </section>
 
-<script is:inline define:vars={{ PILLAR_IMAGE, id, slot, emptyText, title }}>
+<script is:inline define:vars={{ PILLAR_IMAGE, id, slot, emptyText, title, fallback: cards }}>
   // Entity references are built from escapes so the HTML below survives writes.
   const esc = (s) => String(s == null ? '' : s)
     .replace(/\x26/g, '\x26amp;').replace(/\x3C/g, '\x26lt;')
@@ -142,7 +142,7 @@ const PILLAR_IMAGE: Record<string, string> = {
         ${c.findings ? `
         <div class="mt-2 min-h-12 border-l-2 border-teal-200 pl-3 dark:border-neutral-600">
           <p class="line-clamp-3 text-xs text-neutral-600 dark:text-neutral-300">${esc(c.findings).replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>').replace(/\\*([^*]+)\\*/g, '<em>$1</em>')}</p>
-        </div>` : (c.impact ? `<p class="mt-2 min-h-12 text-sm text-neutral-600 dark:text-neutral-300">${esc(c.impact)}</p>` : '')}
+        </div>` : (c.impact ? `<p class="mt-2 min-h-12 line-clamp-3 text-sm text-neutral-600 dark:text-neutral-300">${esc(c.impact)}</p>` : '')}
         <p class="mt-2 text-xs italic text-copper-700 dark:text-copper-300">${esc(c.provenance)}</p>
         ${c.reviewedByLabel ? `<p class="mt-1 text-[11px] font-bold uppercase tracking-wide text-teal-800 dark:text-teal-300">Editor reviewed</p>` : ''}
         <div class="mt-auto pt-3 flex flex-col gap-2">
@@ -182,6 +182,10 @@ const PILLAR_IMAGE: Record<string, string> = {
     }
 
     const byKey = new Map(docs.map((d) => [d.i, d]));
+    // Server-rendered cards for pins whose record is not in the R2 index (a
+    // record that exists in the synced collection but is not a top-level
+    // snapshot item). Without this the hydrated row silently loses that pin.
+    const fallbackByKey = new Map((fallback || []).map((c) => [c.key, c]));
     const cards = [];
     // Only this row's pins. An unset slot means a pin written before the slot
     // column existed, and those belong to Editorial Picks.
@@ -192,21 +196,22 @@ const PILLAR_IMAGE: Record<string, string> = {
     }
     for (const pin of mine) {
       const doc = byKey.get(pin.key);
-      if (!doc) continue;   // pinned a key that is no longer in the synced collection
+      const fb = fallbackByKey.get(pin.key);
+      if (!doc && !fb) continue;   // pinned a key that is no longer anywhere
       cards.push({
         key: pin.key,
-        title: pin.headline || doc.t,
-        image: PILLAR_IMAGE[pin.pillar] || PILLAR_IMAGE[doc.p] || PILLAR_IMAGE.explore,
+        title: pin.headline || doc?.t || fb?.title || pin.key,
+        image: PILLAR_IMAGE[pin.pillar] || PILLAR_IMAGE[doc?.p] || fb?.image || PILLAR_IMAGE.explore,
         badge: pin.pillar ? String(pin.pillar) : 'Editor pick',
-        meta: [doc.y || '', doc.j || ''].filter(Boolean),
+        meta: doc ? [doc.y || '', doc.j || ''].filter(Boolean) : (fb?.meta || []),
         // A label, never the pinner's login — see functions/api/curation/load.ts.
         provenance: `Pinned by ${pin.addedByLabel || 'G.O.A.L. Editorial Team'}`,
         findings: pin.findings,
         // Only when earned: the editor edited the text or ticked the box.
         reviewedByLabel: pin.reviewedByLabel,
-        impact: pin.impact || doc.b || '',
-        href: doc.d ? `https://doi.org/${doc.d}` : (doc.u || '#'),
-        cta: doc.d ? 'View DOI' : 'View source',
+        impact: pin.impact || doc?.b || fb?.impact || '',
+        href: doc?.d ? `https://doi.org/${doc.d}` : (doc?.u || fb?.href || '#'),
+        cta: doc?.d ? 'View DOI' : 'View source',
       });
     }
     render(cards);

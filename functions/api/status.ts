@@ -6,9 +6,9 @@
  * and can see the *account*; this one runs in the Worker and sees only what the
  * Worker can see — its own bindings and secrets. Which turns out to be most of it.
  *
- *   D1          row counts, and the nightly cursor's last run
+ *   D1          reachability, and whether the nightly cursor's last run is stale
+ *   Neon        the TEST editorial database (pins), when configured
  *   R2          the keyword index object, and its size
- *   Zilliz      collection statistics, and its entity count
  *   Workers AI  embeds a probe string and checks the width
  *   NVIDIA      a short generation through the production failover chain
  *   Zotero      whether the nightly worker recorded a run
@@ -22,61 +22,81 @@
  */
 
 import type { Env } from '../_shared/json';
-import { can, currentUser, json, preflight } from '../_shared/json';
+import { can, currentUser, json, preflight, neonClient } from '../_shared/json';
 import { EMBED_DIMENSION } from '../_shared/embed';
-import { complete, LlmUnavailable, NVIDIA_MODELS } from '../_shared/llm';
+import { complete, NVIDIA_MODELS } from '../_shared/llm';
 
 type Check = { ok: boolean; value?: string; detail?: string; ms?: number };
 
 async function checkD1(env: Env): Promise<Record<string, Check>> {
   // Per-poll D1 check: a single reachability probe, not three COUNT(*) scans.
   // COUNT(*) over the mirror exhausted the account's daily read row limit.
+  //
+  // The sync worker may write to a different D1 than this deployment is bound
+  // to, so its heartbeat in the shared R2 bucket is the cross-environment
+  // signal; the sync cursor stays as the fallback.
+  let beat: { at?: string; status?: string; reason?: string } | null = null;
+  try {
+    const obj = env.BUCKET ? await env.BUCKET.get('status/zotero-sync.json') : null;
+    if (obj) beat = (await obj.json()) as { at?: string; status?: string; reason?: string };
+  } catch { /* fall back to the cursor */ }
+
+  let d1: Check;
+  let cursorAt: string | null = null;
+  let cursorStatus: string | null = null;
+  let cursorHours: number | null = null;
   try {
     await env.DB.prepare('SELECT 1 AS n').all();
-    const cursor = await env.DB.prepare('SELECT last_run_at, last_status FROM sync_cursor WHERE id = 1').first<{
-      last_run_at: string | null; last_status: string | null;
-    }>();
-    return {
-      d1: { ok: true, value: 'reachable' },
-      nightly: {
-        ok: Boolean(cursor?.last_run_at),
-        value: cursor?.last_run_at || 'never',
-        detail: cursor?.last_status || undefined,
-      },
-    };
+    d1 = { ok: true, value: 'reachable' };
+    const cursor = await env.DB.prepare(
+      `SELECT last_run_at, last_status,
+              CAST((julianday('now') - julianday(last_run_at)) * 24 AS INTEGER) AS hours_ago
+         FROM sync_cursor WHERE id = 1`,
+    ).first<{ last_run_at: string | null; last_status: string | null; hours_ago: number | null }>();
+    cursorAt = cursor?.last_run_at || null;
+    cursorStatus = cursor?.last_status || null;
+    cursorHours = cursor?.hours_ago ?? null;
   } catch (err) {
-    // D1 down (daily row limit, etc.) — not a hard failure; the board stays readable
-    return {
-      d1: { ok: false, value: `unavailable: ${(err as Error).message}` },
-      nightly: { ok: false, value: 'unknown', detail: 'unavailable' },
-    };
+    // D1 down (daily row limit, etc.) is not a hard failure when the heartbeat
+    // still answers; the board stays readable.
+    d1 = { ok: false, value: `unavailable: ${(err as Error).message}` };
+  }
+
+  const at = beat?.at || cursorAt;
+  const hoursAgo = beat?.at ? Math.floor((Date.now() - Date.parse(beat.at)) / 3_600_000) : cursorHours;
+  const status = beat?.status || cursorStatus || 'ok';
+  // A nightly job older than two days is not "ok", whatever it said last time.
+  const stale = hoursAgo != null && hoursAgo > 48;
+  return {
+    d1,
+    nightly: at
+      ? {
+          ok: !stale && status === 'ok',
+          value: at,
+          detail: `${status}${hoursAgo != null ? ` · ${hoursAgo}h ago` : ''}${stale ? ' · STALE' : ''}${beat?.at ? ' · heartbeat' : ''}`,
+        }
+      : { ok: false, value: 'never', detail: 'no heartbeat or cursor' },
+  };
+}
+
+async function checkNeon(env: Env): Promise<Record<string, Check>> {
+  // TEST keeps the editorial pins in Neon; production still reads D1. When the
+  // secret is absent this is not a failure, but when it is present it must answer.
+  if (!env.NEON_DATABASE_URL) return { neon: { ok: true, value: 'not used on this deployment' } };
+  try {
+    const sql: any = neonClient(env.NEON_DATABASE_URL);
+    const rows = await sql`SELECT count(*)::int AS pins FROM pins`;
+    return { neon: { ok: true, value: `${rows[0]?.pins ?? 0} pins` } };
+  } catch (err) {
+    return { neon: { ok: false, value: `unavailable: ${(err as Error).message}`.slice(0, 90) } };
   }
 }
 
-async function checkR2(env: Env): Promise<Record<string, Check>> {
-  if (!env.BUCKET) return { r2: { ok: false, value: 'not bound' } };
+async function checkR2(env: Env): Promise<Record<string, Check>> {  if (!env.BUCKET) return { r2: { ok: false, value: 'not bound' } };
   const obj = await env.BUCKET.get('search/docs.json');
   if (!obj) return { r2: { ok: false, value: 'object missing' } };
   const size = obj.size;
   return { r2: { ok: size > 1000, value: `${(size / 1e6).toFixed(1)} MB` } };
-}
-
-async function checkZilliz(env: Env): Promise<Record<string, Check>> {
-  if (!env.ZILLIZ_API_KEY || !env.ZILLIZ_HOST) return { zilliz: { ok: false, value: 'secrets not set' } };
-  try {
-    const res = await fetch(`${env.ZILLIZ_HOST.replace(/\/$/, '')}/v2/vectordb/collections/get_stats`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${env.ZILLIZ_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ collectionName: env.ZILLIZ_COLLECTION || 'goal_semantic' }),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const payload = await res.json() as { code: number; data?: { rowCount?: number } };
-    const rows = payload.data?.rowCount;
-    return { zilliz: { ok: payload.code === 0 && typeof rows === 'number', value: rows == null ? 'no count' : `${rows} vectors` } };
-  } catch (err) {
-    // Zilliz unavailable (deleted cluster, DNS failure, auth error, etc.) — not a hard failure
-    return { zilliz: { ok: false, value: `unavailable: ${(err as Error).message}` } };
-  }
 }
 
 async function checkWorkersAI(env: Env): Promise<Record<string, Check>> {
@@ -115,7 +135,9 @@ async function checkNvidia(env: Env): Promise<Record<string, Check>> {
         // on this probe (2026-12-21), so an empty reply moves to the next model.
         maxTokens: 32,
         temperature: 0,
-        timeoutMs: 20_000,
+        // Short per-model budget: a dead or degraded model must not eat the whole
+        // sweep. The production chain gives up on a model and moves on too.
+        timeoutMs: 8_000,
       })).trim();
       if (text) {
         return { generation: { ok: true, value: `${model.split('/').pop()} · ${Date.now() - t0}ms` } };
@@ -123,10 +145,10 @@ async function checkNvidia(env: Env): Promise<Record<string, Check>> {
       errors.push(`${model}: empty content`);
     } catch (err) {
       errors.push(`${model}: ${(err as Error).message}`);
-      // A thrown LlmUnavailable carries an HTTP status for THIS model, so the
-      // next one is worth trying. Anything else (network error, abort) would
-      // fail identically for every model on the same endpoint — stop here.
-      if (!(err instanceof LlmUnavailable)) break;
+      // Keep walking the chain on every error, exactly as completeWithNvidia
+      // does in production. A timeout on the head model says nothing about the
+      // next one, and stopping here made the board read FAIL while /api/ask
+      // was still answering from a fallback.
     }
   }
   return {
@@ -188,7 +210,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   const started = Date.now();
   const groups = await Promise.all([
-    checkD1(env), checkR2(env), checkZilliz(env), checkWorkersAI(env), checkNvidia(env),
+    checkD1(env), checkNeon(env), checkR2(env), checkWorkersAI(env), checkNvidia(env),
   ]);
   const results = Object.assign({}, ...groups) as Record<string, Check>;
   const entries = Object.entries(results);

@@ -257,6 +257,14 @@ async function run(env: Env): Promise<Record<string, unknown>> {
 
   const delta = await fetchDelta(env, since);
   if (!delta.length) {
+    // Heartbeat: a no-op run is still a successful run, and the status board
+    // reads last_run_at to decide whether the cron is alive. Without this, a
+    // quiet week with no Zotero changes looked like a dead nightly job.
+    await env.DB.prepare(
+      `INSERT INTO sync_cursor (id, last_library_version, last_run_at, last_status)
+       VALUES (1, ?, datetime('now'), 'ok')
+       ON CONFLICT(id) DO UPDATE SET last_run_at=excluded.last_run_at, last_status='ok'`,
+    ).bind(since).run();
     return { status: 'ok', reason: 'no Zotero changes since the last run', since, docs: 0 };
   }
 
@@ -323,35 +331,43 @@ async function run(env: Env): Promise<Record<string, unknown>> {
     await r2Put(`${account}.r2.cloudflarestorage.com`, accessKeyId, secretAccessKey, INDEX_KEY, indexBody);
   }
 
-  // 4. Re-embed the changed records into Zilliz.
+  // 4. Re-embed the changed records into Zilliz. Best effort: the semantic
+  // vector store is not in use, and a dead endpoint or an exhausted Workers AI
+  // quota must not stop the library sync (it did, nightly, from 2026-12-18).
   let embedded = 0;
+  let vectorNote = 'skipped';
   if (env.ZILLIZ_API_KEY && env.ZILLIZ_HOST) {
-    const collection = env.ZILLIZ_COLLECTION || 'goal_semantic';
-    const byKey = new Map(docs.map((d) => [d.i, d]));
-    for (let i = 0; i < changed.length; i += EMBED_BATCH) {
-      const batch = changed.slice(i, i + EMBED_BATCH);
-      const texts = batch.map((item) => {
-        const d = byKey.get(item.key);
-        return [d?.t, (d?.a || []).join(', '), d?.j, (d?.b || '').slice(0, 1200)].filter(Boolean).join('\n');
-      });
-      const vectors = await embed(env, texts);
-      const rowsOut = batch.map((item, k) => ({
-        id: zillizId(item.key),
-        vector: vectors[k],
-        zkey: item.key,
-        // Same shape as scripts/seed-zilliz.mjs. A thinner shape here would strip
-        // the full abstracts that GOAL-Chat grounds its answers in.
-        t: byKey.get(item.key)?.t || '',
-        a: byKey.get(item.key)?.a || '',
-        y: byKey.get(item.key)?.y || null,
-        j: byKey.get(item.key)?.j || null,
-        p: byKey.get(item.key)?.p || null,
-        g: (byKey.get(item.key)?.g || []).slice(0, 8),
-        b: String(byKey.get(item.key)?.b || '').slice(0, 240),
-        abstract: String(byKey.get(item.key)?.abstract || ''),
-      }));
-      await zillizRequest(env, '/v2/vectordb/entities/upsert', { collectionName: collection, data: rowsOut });
-      embedded += batch.length;
+    try {
+      const collection = env.ZILLIZ_COLLECTION || 'goal_semantic';
+      const byKey = new Map(docs.map((d) => [d.i, d]));
+      for (let i = 0; i < changed.length; i += EMBED_BATCH) {
+        const batch = changed.slice(i, i + EMBED_BATCH);
+        const texts = batch.map((item) => {
+          const d = byKey.get(item.key);
+          return [d?.t, (d?.a || []).join(', '), d?.j, (d?.b || '').slice(0, 1200)].filter(Boolean).join('\n');
+        });
+        const vectors = await embed(env, texts);
+        const rowsOut = batch.map((item, k) => ({
+          id: zillizId(item.key),
+          vector: vectors[k],
+          zkey: item.key,
+          // Same shape as scripts/seed-zilliz.mjs. A thinner shape here would strip
+          // the full abstracts that GOAL-Chat grounds its answers in.
+          t: byKey.get(item.key)?.t || '',
+          a: byKey.get(item.key)?.a || '',
+          y: byKey.get(item.key)?.y || null,
+          j: byKey.get(item.key)?.j || null,
+          p: byKey.get(item.key)?.p || null,
+          g: (byKey.get(item.key)?.g || []).slice(0, 8),
+          b: String(byKey.get(item.key)?.b || '').slice(0, 240),
+          abstract: String(byKey.get(item.key)?.abstract || ''),
+        }));
+        await zillizRequest(env, '/v2/vectordb/entities/upsert', { collectionName: collection, data: rowsOut });
+        embedded += batch.length;
+      }
+      vectorNote = `${embedded} embedded`;
+    } catch (err) {
+      vectorNote = `failed: ${(err as Error).message}`.slice(0, 160);
     }
   }
 
@@ -372,7 +388,7 @@ async function run(env: Env): Promise<Record<string, unknown>> {
 
   await env.DB.prepare(
     `INSERT INTO audit_log (actor, action, target, detail) VALUES ('system', 'zotero.sync', ?, ?)`,
-  ).bind(INDEX_KEY, JSON.stringify({ mirrored: changed.length, embedded, docs: docs.length, by: 'cron' })).run();
+  ).bind(INDEX_KEY, JSON.stringify({ mirrored: changed.length, embedded, vectors: vectorNote, docs: docs.length, by: 'cron' })).run();
 
   return {
     status: 'ok',
@@ -381,22 +397,54 @@ async function run(env: Env): Promise<Record<string, unknown>> {
     mirrored: changed.length,
     totalDocs: docs.length,
     embedded,
+    vectors: vectorNote,
     rebuild,
     ms: Date.now() - started,
   };
 }
 
+/**
+ * Leave a heartbeat in the shared R2 bucket. The status board can run on a
+ * different deployment with a different D1 binding than this worker, so the
+ * cursor alone cannot prove the cron is alive; the bucket is shared.
+ */
+async function recordHeartbeat(env: Env, result: Record<string, unknown>) {
+  try {
+    await env.BUCKET.put(
+      'status/zotero-sync.json',
+      JSON.stringify({
+        at: new Date().toISOString(),
+        status: result.status || 'unknown',
+        reason: result.reason || null,
+        mirrored: result.mirrored ?? 0,
+        docs: result.docs ?? 0,
+      }),
+      { httpMetadata: { contentType: 'application/json' } },
+    );
+  } catch {
+    /* a heartbeat must never break the sync */
+  }
+}
+
 export default {
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
-      run(env).catch((err) =>
-        env.DB.prepare(
-          `INSERT INTO audit_log (actor, action, target, detail) VALUES ('system', 'zotero.sync', 'failed', ?)`,
-        )
-          .bind(JSON.stringify({ error: (err as Error).message }))
-          .run()
-          .catch(() => {}),
-      ),
+      (async () => {
+        let result: Record<string, unknown> = { status: 'failed' };
+        try {
+          result = await run(env);
+        } catch (err) {
+          result = { status: 'failed', reason: (err as Error).message };
+          await env.DB.prepare(
+            `INSERT INTO audit_log (actor, action, target, detail) VALUES ('system', 'zotero.sync', 'failed', ?)`,
+          )
+            .bind(JSON.stringify({ error: (err as Error).message }))
+            .run()
+            .catch(() => {});
+        } finally {
+          await recordHeartbeat(env, result);
+        }
+      })(),
     );
   },
 
@@ -411,10 +459,13 @@ export default {
     if (request.method !== 'POST') return new Response('POST only', { status: 405 });
 
     try {
-      return new Response(JSON.stringify(await run(env), null, 2), {
+      const result = await run(env);
+      await recordHeartbeat(env, result);
+      return new Response(JSON.stringify(result, null, 2), {
         headers: { 'Content-Type': 'application/json' },
       });
     } catch (err) {
+      await recordHeartbeat(env, { status: 'failed', reason: (err as Error).message });
       return new Response(JSON.stringify({ status: 'failed', error: (err as Error).message }), {
         status: 500,
         headers: { 'Content-Type': 'application/json' },

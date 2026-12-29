@@ -1,0 +1,40 @@
+---
+/*
+ * Rotating placeholder for the search fields.
+ *
+ * The library holds both bibliographic records and topic material (herbs,
+ * concepts, classical texts), so the examples alternate between the two
+ * streams. Rotation stops for good on focus or typing, and never starts when
+ * the visitor prefers reduced motion.
+ */
+---
+<script is:inline>
+  (function () {
+    var input = document.querySelector('[data-rotate-placeholder]');
+    if (!input) return;
+    var examples = (input.getAttribute('data-rotate-placeholder') || '').split('|').filter(Boolean);
+    if (examples.length < 2) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    var base = input.getAttribute('placeholder') || '';
+    var timer = null, word = 0, chars = 0, deleting = false, stopped = false;
+
+    function stop() {
+      stopped = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      input.setAttribute('placeholder', base);
+    }
+    function tick() {
+      if (stopped) return;
+      var text = examples[word];
+      chars += deleting ? -1 : 1;
+      input.setAttribute('placeholder', 'Try \u201C' + text.slice(0, chars) + '\u201D\u2026');
+      if (!deleting && chars === text.length) { deleting = true; timer = setTimeout(tick, 1700); return; }
+      if (deleting && chars === 0) { deleting = false; word = (word + 1) % examples.length; timer = setTimeout(tick, 350); return; }
+      timer = setTimeout(tick, deleting ? 28 : 60);
+    }
+    input.addEventListener('focus', stop);
+    input.addEventListener('input', stop);
+    timer = setTimeout(tick, 1400);
+  })();
+</script>

@@ -11,6 +11,8 @@
     "preview": "astro preview",
     "sync": "astro sync",
     "sync:zotero": "node scripts/sync-zotero.js",
+    "sync:collections": "node scripts/sync-collections.mjs",
+    "build:library": "node scripts/build-library-lean.mjs",
     "pull:promoted": "node scripts/pull-promoted.mjs",
     "build:search": "node scripts/build-search-index.js",
     "sync:curation": "node scripts/sync-curation.js",

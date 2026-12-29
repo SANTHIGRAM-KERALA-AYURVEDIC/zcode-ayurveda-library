@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PILLARS, byPillar, type PillarKey } from '../data/articles';
+import { THEME_GUIDES } from '../data/themes';
+import ArticleList from './ArticleList.astro';
+import ThemeGuide from './ThemeGuide.astro';
+
+interface Props {
+  pillar: PillarKey;
+}
+
+const { pillar } = Astro.props;
+const meta = PILLARS[pillar];
+const guide = THEME_GUIDES[pillar];
+const items = byPillar(pillar);
+---
+
+<BaseLayout title={`${meta.name} — Global Online Ayurveda Library`} description={meta.description}>
+  <!-- Theme hero: the theme's own artwork behind a solid ink wash, so the
+       title always has contrast even while an image is loading. A theme with
+       no artwork of its own gets a drawn network instead of a broken image. -->
+  <section class="relative overflow-hidden bg-gradient-to-br from-forest via-teal-900 to-teal-800">
+    {guide.heroImage ? (
+      <>
+        <img src={guide.heroImage} alt="" aria-hidden="true" class="absolute inset-0 h-full w-full scale-105 object-cover blur-[2px]" />
+        <div class="absolute inset-0 bg-gradient-to-b from-ink/85 via-ink/75 to-ink/90"></div>
+      </>
+    ) : (
+      <>
+        <svg
+          class="absolute inset-0 h-full w-full opacity-[0.12]"
+          viewBox="0 0 1200 400"
+          preserveAspectRatio="xMidYMid slice"
+          fill="none"
+          stroke="white"
+          stroke-width="1.5"
+          aria-hidden="true"
+        >
+          <path d="M90 300 250 180 430 240 560 90 760 160 900 70 1110 140" />
+          <path d="M140 90 250 180M430 240 380 350M560 90 700 280M760 160 700 280M900 70 1010 260M1110 140 1010 260" />
+          <circle cx="90" cy="300" r="6" /><circle cx="250" cy="180" r="6" /><circle cx="430" cy="240" r="6" />
+          <circle cx="560" cy="90" r="6" /><circle cx="760" cy="160" r="6" /><circle cx="900" cy="70" r="6" />
+          <circle cx="1110" cy="140" r="6" /><circle cx="140" cy="90" r="6" /><circle cx="380" cy="350" r="6" />
+          <circle cx="700" cy="280" r="6" /><circle cx="1010" cy="260" r="6" />
+        </svg>
+        <div class="absolute inset-0 bg-gradient-to-br from-forest/30 via-transparent to-ink/50"></div>
+      </>
+    )}
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-white">
+      <p class="text-sm uppercase tracking-widest text-copper-300 mb-3">{meta.role}</p>
+      <h1 class="serif text-3xl md:text-4xl lg:text-5xl font-bold mb-5">{meta.name}</h1>
+      <p class="max-w-3xl text-lg text-neutral-200 leading-relaxed">{meta.description}</p>
+      <p class="mt-4 text-neutral-300">{items.length} curated records</p>
+    </div>
+  </section>
+
+  <ThemeGuide guide={guide} />
+
+  <!-- The changing half: full records from the curated collection. -->
+  <section id="library" class="border-t border-teal-100 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="mb-8">
+        <p class="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-copper-500 dark:text-copper-300">From the library</p>
+        <h2 class="serif text-2xl md:text-3xl font-bold text-ink dark:text-white">Curated reading</h2>
+        <p class="mt-2 text-neutral-600 dark:text-neutral-300">
+          Full records with citation, summary and impact, selected by the G.O.A.L. editorial team.
+        </p>
+      </div>
+      <ArticleList items={items} />
+    </div>
+  </section>
+</BaseLayout>

@@ -265,7 +265,7 @@ function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
       const result: any = await sql`
         SELECT rv.zotero_key,
                1 - (embedding <=> ${vecStr}::vector(384)) as score,
-             r.title, r.authors, r.journal, r.year, r.abstract
+             r.title, r.authors, r.journal, r.year, r.abstract, r.url, r.doi
         FROM record_vectors rv
         JOIN records r ON r.zotero_key = rv.zotero_key
         ORDER BY embedding <=> ${vecStr}::vector(384)
@@ -282,6 +282,8 @@ function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
           j: r.journal,
           abstract: r.abstract,
           b: r.abstract,
+          u: r.url || '',
+          d: r.doi || '',
         },
       }));
     },
@@ -292,7 +294,7 @@ function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
       for (const key of safe) {
         const rows: any[] = await sql`
           SELECT rv.zotero_key, 1 as score,
-                 r.title, r.authors, r.journal, r.year, r.abstract
+                 r.title, r.authors, r.journal, r.year, r.abstract, r.url, r.doi
           FROM record_vectors rv
           JOIN records r ON r.zotero_key = rv.zotero_key
           WHERE rv.zotero_key = ${key}
@@ -309,6 +311,8 @@ function neonVectorStore(env: { NEON_DATABASE_URL?: string }): VectorStore {
               j: r.journal,
               abstract: r.abstract,
               b: r.abstract,
+              u: r.url || '',
+              d: r.doi || '',
             },
           });
         }

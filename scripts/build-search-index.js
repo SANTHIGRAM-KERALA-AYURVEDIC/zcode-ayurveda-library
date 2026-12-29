@@ -21,6 +21,12 @@ const ROOT = path.join(__dirname, '..');
 const CONTENT_DIR = path.join(ROOT, 'src', 'content', 'items');
 const OUTPUT_DIR = path.join(ROOT, 'public', 'data');
 const INDEX_FILE = path.join(OUTPUT_DIR, 'search-index.json');
+// Full-library lean docs (built from the Zotero snapshot by
+// scripts/build-library-lean.mjs). When present it is the whole library and
+// already carries media class (mt) + collection keys (c); all-items.json is
+// the 4-theme fallback used on a fresh clone.
+const LIBRARY_LEAN_FILE = path.join(CONTENT_DIR, 'library-lean.json');
+const COLLECTIONS_FILE = path.join(CONTENT_DIR, 'collections.json');
 
 const ABSTRACT_MAX = 240; // chars kept in the lean payload
 
@@ -65,13 +71,24 @@ async function buildSearchIndex() {
   console.log('=== Building search index ===\n');
 
   let items = [];
+  let fullLibraryDocs = null;
   try {
-    items = JSON.parse(await fs.readFile(path.join(CONTENT_DIR, 'all-items.json'), 'utf-8'));
+    fullLibraryDocs = JSON.parse(await fs.readFile(LIBRARY_LEAN_FILE, 'utf-8'));
+    if (!Array.isArray(fullLibraryDocs) || !fullLibraryDocs.length) fullLibraryDocs = null;
+  } catch {
+    // No full-library source: fall back to the 4 theme collections.
+  }
+  try {
+    if (!fullLibraryDocs) {
+      items = JSON.parse(await fs.readFile(path.join(CONTENT_DIR, 'all-items.json'), 'utf-8'));
+    }
   } catch {
     console.error('No items found. Run `npm run sync:zotero` first.');
     process.exit(1);
   }
-  console.log(`Loaded ${items.length} items`);
+  console.log(fullLibraryDocs
+    ? `Loaded ${fullLibraryDocs.length} full-library lean docs (Zotero snapshot)`
+    : `Loaded ${items.length} items (4 theme collections)`);
 
   // The Zotero sync can return the same item from more than one collection — the
   // four theme collections overlap, and an item pinned in two of them arrives
@@ -81,15 +98,27 @@ async function buildSearchIndex() {
   const seen = new Set();
   const docs = [];
   let duplicates = 0;
-  for (const item of items) {
-    const lean = toLean(item);
-    if (!lean.i) continue;
-    if (seen.has(lean.i)) {
-      duplicates++;
-      continue;
+  if (fullLibraryDocs) {
+    for (const lean of fullLibraryDocs) {
+      if (!lean.i) continue;
+      if (seen.has(lean.i)) {
+        duplicates++;
+        continue;
+      }
+      seen.add(lean.i);
+      docs.push(lean);
     }
-    seen.add(lean.i);
-    docs.push(lean);
+  } else {
+    for (const item of items) {
+      const lean = toLean(item);
+      if (!lean.i) continue;
+      if (seen.has(lean.i)) {
+        duplicates++;
+        continue;
+      }
+      seen.add(lean.i);
+      docs.push(lean);
+    }
   }
   if (duplicates) console.log(`Skipped ${duplicates} duplicate Zotero key(s)`);
 
@@ -113,22 +142,41 @@ async function buildSearchIndex() {
   const pillarCounts = {};
   const yearCounts = {};
   const tagCounts = {};
+  const collectionCounts = {};
+  const mediaCounts = {};
   for (const d of docs) {
     if (d.p) pillarCounts[d.p] = (pillarCounts[d.p] || 0) + 1;
     if (d.y) yearCounts[d.y] = (yearCounts[d.y] || 0) + 1;
     for (const g of d.g) tagCounts[g] = (tagCounts[g] || 0) + 1;
+    for (const k of d.c || []) collectionCounts[k] = (collectionCounts[k] || 0) + 1;
+    if (d.mt) mediaCounts[d.mt] = (mediaCounts[d.mt] || 0) + 1;
+  }
+
+  // Collection names come from scripts/sync-collections.mjs; keys without a
+  // name still appear (labelled by key) rather than being dropped.
+  let collectionNames = {};
+  try {
+    const list = JSON.parse(await fs.readFile(COLLECTIONS_FILE, 'utf-8'));
+    collectionNames = Object.fromEntries(list.map((c) => [c.key, c.name]));
+  } catch {
+    // Names are optional.
   }
 
   const payload = {
     meta: {
       generatedAt: new Date().toISOString(),
       total: docs.length,
+      media: mediaCounts,
       model: process.env.EMBEDDING_MODEL || 'Xenova/all-MiniLM-L6-v2',
     },
     facets: {
       pillars: Object.entries(pillarCounts).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v),
       years: Object.entries(yearCounts).map(([k, v]) => ({ k: Number(k), v })).sort((a, b) => b.k - a.k),
       tags: Object.entries(tagCounts).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v).slice(0, 120),
+      collections: Object.entries(collectionCounts)
+        .map(([k, v]) => ({ k, n: collectionNames[k] || k, v }))
+        .sort((a, b) => b.v - a.v),
+      media: Object.entries(mediaCounts).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v),
     },
     docs,
     inverted,

@@ -55,8 +55,10 @@ async function neonCredentials() {
 
 async function neonQuery(sql) {
   const sqlClient = neon(process.env.NEON_DATABASE_URL);
-  const result = await sqlClient(sql);
-  return result;
+  // The Neon driver only accepts tagged templates (sql`...`) or .query() for
+  // dynamic text; calling it as a plain function throws and silently demoted
+  // the build to D1 (keeping the stale pins.json).
+  return await sqlClient.query(sql);
 }
 
 async function cloudflareCredentials() {
@@ -120,10 +122,19 @@ async function main() {
           FROM pins ORDER BY updated_at DESC
       `);
 
-      const collections = await neonQuery(`
-        SELECT c.id, c.title, c.description, c.visibility
-          FROM collections c ORDER BY c.updated_at DESC
-      `);
+      // Shape-tolerant: the Neon mirror table was created from the D1 backup
+      // with (id, name), while the editorial schema uses
+      // (id, title, description, visibility, updated_at). SELECT * reads both.
+      const rawCollections = await neonQuery(`SELECT * FROM collections`);
+      const collections = (rawCollections || [])
+        .map((c) => ({
+          id: String(c.id),
+          title: c.title ?? c.name ?? String(c.id),
+          description: c.description ?? null,
+          visibility: c.visibility ?? 'public',
+          updatedAt: c.updated_at ?? null,
+        }))
+        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 
       const items = (rows || []).map((r) => ({
         key: r.zotero_key,
