@@ -634,6 +634,10 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     }
     if (state.me.role === 'admin') loadUsers();
     loadAudit();
+    // Pins/settings load only once a session exists: the endpoint needs the
+    // token above, so loading before sign-in (or before restoreSession)
+    // could never succeed. Covers both fresh sign-in and restored sessions.
+    loadCuration();
     run();
   }
 
@@ -641,6 +645,7 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
     localStorage.removeItem('goal-admin-token');
     state.token = '';
     state.me = null;
+    state.pinsLoaded = false;
     els.workspace.classList.add('hidden');
     els.userbar.classList.add('hidden');
     els.userbar.classList.remove('flex');
@@ -747,7 +752,10 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
   async function loadCuration() {
     try {
       // Live database state, so the admin never edits a stale snapshot.
-      const res = await fetch('/api/curation/load');
+      // Must go through api(): /api/curation/load requires a signed-in
+      // session (401 without one), so a bare fetch always failed and left
+      // pinsLoaded=false — which then (correctly) refused every save.
+      const res = await api('/api/curation/load');
       if (res.ok) {
         const data = await res.json();
         if (data.configured === false) {
@@ -769,7 +777,7 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
 
     // Post dates and statuses are a separate endpoint; their absence is normal.
     try {
-      const res = await fetch('/api/curation/dates', { cache: 'no-store' });
+      const res = await api('/api/curation/dates', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         (data.dates || []).forEach((d: { key: string; postDate: string | null; status: string; slot: string | null }) => {
@@ -1934,7 +1942,8 @@ const CAROUSEL_SLOTS: { value: string; label: string }[] = [
 
   async function init() {
     wireUi();
-    await loadCuration();
+    // No curation load here: it needs a session, and none is proven yet.
+    // enterWorkspace() (via restoreSession success or fresh sign-in) loads it.
 
     // A token from a previous visit is only honoured if the server still trusts it.
     if (await restoreSession()) {

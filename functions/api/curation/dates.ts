@@ -91,6 +91,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   if (env.NEON_DATABASE_URL) {
     const sql = neonClient(env.NEON_DATABASE_URL);
 
+    try {
     for (const raw of body.dates) {
       if (!raw || typeof raw !== 'object') continue;
       const d = raw as Record<string, unknown>;
@@ -132,6 +133,11 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
       saved: body.dates.length - remove.length,
       removed: remove.length,
     });
+    } catch (err) {
+      // A JSON error, not a bare 500: the admin shows "unknown" otherwise,
+      // which is how the TEST Neon schema drift hid for weeks.
+      return json({ ok: false, error: `Database write failed: ${(err as Error).message}` }, 500);
+    }
   }
 
   // D1 path

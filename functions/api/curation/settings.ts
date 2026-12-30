@@ -36,6 +36,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   if (env.NEON_DATABASE_URL) {
     const sql: any = neonClient(env.NEON_DATABASE_URL);
 
+    try {
     for (const s of body.settings) {
       if (!s || typeof s.slot !== 'string' || !SLOTS.includes(s.slot)) continue;
       const n = Number(s.perYear);
@@ -49,6 +50,9 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
 
     await audit(env, session.email, 'carousel_settings.save', null, { count: body.settings.length });
     return json({ ok: true, saved: body.settings.length });
+    } catch (err) {
+      return json({ ok: false, error: `Database write failed: ${(err as Error).message}` }, 500);
+    }
   }
 
   const statements: any[] = [];

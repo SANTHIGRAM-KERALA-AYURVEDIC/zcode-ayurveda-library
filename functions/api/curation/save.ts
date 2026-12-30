@@ -72,6 +72,7 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   if (useNeon && env.NEON_DATABASE_URL) {
     const sql: any = neonClient(env.NEON_DATABASE_URL);
 
+    try {
     // Upsert every pin.
     for (const [key, pin] of byKey) {
       const pillar = pin.pillar !== undefined && PILLARS.includes(pin.pillar) ? pin.pillar : null;
@@ -112,6 +113,11 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
       if (!afterKeys.has(key)) {
         await sql`DELETE FROM pins WHERE zotero_key = ${key}`;
       }
+    }
+    } catch (err) {
+      // JSON error, mirroring the D1 branch below — a bare 500 surfaces in
+      // the admin only as "HTTP 500" with no reason attached.
+      return json({ error: `Database write failed: ${(err as Error).message}` }, 500);
     }
   } else {
     const statements = [];
