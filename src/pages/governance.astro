@@ -2,74 +2,87 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout 
+<BaseLayout
   title="Editorial Governance — Global Online Ayurveda Library"
   description="How G.O.A.L. maintains rigorous human curation, transparent provenance, and editorial integrity."
 >
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <div class="text-center mb-12">
-      <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-4">Editorial Governance</h1>
-      <p class="text-xl text-gray-600 dark:text-gray-400">
-        Human curation is the foundation. Technology makes that expertise discoverable.
+      <h1 class="serif text-4xl font-bold text-ink dark:text-white mb-4">Editorial Governance</h1>
+      <p class="text-xl text-neutral-600 dark:text-neutral-400">
+        Human curation is the foundation. Technology exists to make that expertise discoverable.
       </p>
     </div>
 
-    <div class="prose prose-lg dark:prose-invert max-w-none">
-      <h2>Core Principle</h2>
-      <p>The curator’s expertise is non-negotiable. G.O.A.L. rejects automated aggregation. Every item is:</p>
-      <ul>
-        <li><strong>Discovered</strong> by domain experts across PubMed, ScienceDirect, Google Scholar, JSTOR, Cochrane</li>
-        <li><strong>Evaluated</strong> for thematic fit within the Four Pillars</li>
-        <li><strong>Verified</strong> for bibliographic accuracy and open-access availability</li>
-        <li><strong>Categorized</strong> by source type (Classical Texts, Clinical Studies, Research Papers, Media/Books)</li>
-        <li><strong>Elevated</strong> through Monthly Highlights selection using rigorous editorial criteria</li>
+    <div class="text-neutral-700 dark:text-neutral-300 leading-relaxed">
+      <h2 class="serif text-2xl font-semibold text-ink dark:text-white mt-12 mb-3">Core Principle</h2>
+      <p>
+        The curator&rsquo;s expertise is non-negotiable, and G.O.A.L. rejects automated aggregation.
+        Nothing enters this library by itself. Every item is discovered, evaluated, verified,
+        categorised, and — for the few that earn it — elevated through editorial selection:
+      </p>
+      <ul class="list-disc pl-6 mt-4 space-y-2 marker:text-teal-700 dark:marker:text-teal-400">
+        <li><strong class="text-ink dark:text-white">Discovered</strong> by domain experts searching PubMed, ScienceDirect, Google Scholar, JSTOR, and Cochrane.</li>
+        <li><strong class="text-ink dark:text-white">Evaluated</strong> for fit within the Four Pillars that organise the collection.</li>
+        <li><strong class="text-ink dark:text-white">Verified</strong> for bibliographic accuracy and open-access availability.</li>
+        <li><strong class="text-ink dark:text-white">Categorised</strong> by source type — Classical Texts, Clinical Studies, Research Papers, and Media/Books.</li>
+        <li><strong class="text-ink dark:text-white">Elevated</strong>, where the work merits it, through Monthly Highlights selection under rigorous editorial criteria.</li>
       </ul>
 
-      <h2>What the Technology Does NOT Do</h2>
-      <ul>
-        <li>Does NOT auto-import from Zotero without review</li>
-        <li>Does NOT generate impact statements (those come from curators)</li>
-        <li>Does NOT decide what gets featured (Monthly Highlights remain editorial decisions)</li>
-        <li>Does NOT bypass the curator’s judgment</li>
+      <h2 class="serif text-2xl font-semibold text-ink dark:text-white mt-12 mb-3">What the Technology Does Not Do</h2>
+      <ul class="list-disc pl-6 mt-4 space-y-2 marker:text-teal-700 dark:marker:text-teal-400">
+        <li>It does not import material from Zotero without curatorial review.</li>
+        <li>It does not write impact statements; those are written by curators.</li>
+        <li>It does not decide what gets featured — Monthly Highlights remain editorial decisions.</li>
+        <li>It does not bypass the curator&rsquo;s judgment at any stage.</li>
       </ul>
 
-      <h2>What the Technology DOES Do</h2>
-      <ul>
-        <li>Respects Zotero folder structure as the source of truth</li>
-        <li>Preserves curator-added metadata (tags, notes, attachments)</li>
-        <li>Displays “Curated by” attribution</li>
-        <li>Makes the curated collection beautifully discoverable</li>
-        <li>Maintains the Four Pillars organization</li>
+      <h2 class="serif text-2xl font-semibold text-ink dark:text-white mt-12 mb-3">What the Technology Does Do</h2>
+      <ul class="list-disc pl-6 mt-4 space-y-2 marker:text-teal-700 dark:marker:text-teal-400">
+        <li>It respects the Zotero folder structure as the source of truth for the collection.</li>
+        <li>It preserves curator-added metadata — tags, notes, and attachments.</li>
+        <li>It displays &ldquo;Curated by&rdquo; attribution on the items curators have worked on.</li>
+        <li>It makes the curated collection discoverable, organised around the Four Pillars.</li>
       </ul>
 
-      <h2>Monthly Highlights Workflow</h2>
-      <p>Exactly 8 items are selected each month (2 per pillar) by the editorial board using these criteria:</p>
-      <ol>
-        <li>Absence of commercial conflict of interest</li>
-        <li>Journal quality & indexing (MEDLINE, Scopus, Web of Science)</li>
-        <li>Institutional credibility</li>
-        <li>Author track record + ethics/trial registration</li>
-        <li>Methodological rigor + translational relevance</li>
+      <h2 class="serif text-2xl font-semibold text-ink dark:text-white mt-12 mb-3">Monthly Highlights</h2>
+      <p>
+        Exactly eight items are selected each month — two per pillar — by the editorial board.
+        Selection is based on:
+      </p>
+      <ol class="list-decimal pl-6 mt-4 space-y-2 marker:text-teal-700 dark:marker:text-teal-400">
+        <li>Absence of commercial conflict of interest.</li>
+        <li>Journal quality and indexing in MEDLINE, Scopus, or Web of Science.</li>
+        <li>Institutional credibility.</li>
+        <li>Author track record, ethics approval, and trial registration where applicable.</li>
+        <li>Methodological rigour and translational relevance.</li>
       </ol>
-      <p>Each highlighted item carries a curator-written Impact Statement and full source transparency.</p>
+      <p class="mt-4">
+        Each highlighted item carries a curator-written Impact Statement and full source transparency,
+        so readers can see not only what was chosen, but why.
+      </p>
 
-      <h2>Transparency on Every Item</h2>
-      <p>Every article page displays:</p>
-      <ul>
+      <h2 class="serif text-2xl font-semibold text-ink dark:text-white mt-12 mb-3">Transparency on Every Item</h2>
+      <p>Every article page displays the following, so that provenance is never hidden:</p>
+      <ul class="list-disc pl-6 mt-4 space-y-2 marker:text-teal-700 dark:marker:text-teal-400">
         <li>Source Category badge</li>
         <li>Pillar assignment</li>
-        <li>Curated by [Name or “G.O.A.L. Editorial Team”]</li>
-        <li>Date added</li>
-        <li>Original DOI + publisher link</li>
-        <li>Open-access status + PDF link (when available)</li>
+        <li>&ldquo;Curated by&rdquo; attribution — a named curator, or the G.O.A.L. Editorial Team</li>
+        <li>Date added to the library</li>
+        <li>Original DOI and publisher link</li>
+        <li>Open-access status, with a PDF link when one is available</li>
       </ul>
 
-      <h2>Commercial Independence</h2>
-      <p>G.O.A.L. is a non-commercial, open-access initiative. No advertising, no sponsored content, no paywalls. All content is either open-access or properly attributed under fair-use for scholarly purposes.</p>
+      <h2 class="serif text-2xl font-semibold text-ink dark:text-white mt-12 mb-3">Commercial Independence</h2>
+      <p>
+        G.O.A.L. is a non-commercial, open-access initiative: no advertising, no sponsored content,
+        and no paywalls. All content is either open access or properly attributed under fair use
+        for scholarly purposes.
+      </p>
     </div>
 
     <div class="mt-12 p-8 bg-primary-50 dark:bg-primary-900/20 rounded-2xl text-center">
-      <p class="font-medium">Questions about curation or editorial decisions?</p>
+      <p class="font-medium text-ink dark:text-white">Questions about curation or editorial decisions?</p>
       <a href="mailto:editorial@ayurvedalibrary.org" class="text-primary-600 dark:text-primary-400 hover:underline">Contact the Editorial Team</a>
     </div>
   </div>
