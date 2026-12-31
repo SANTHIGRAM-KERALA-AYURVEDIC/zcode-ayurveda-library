@@ -25,7 +25,7 @@
       <span id="filters-count" class="hidden rounded-full bg-teal-800 dark:bg-teal-600 px-2 py-0.5 text-xs font-semibold text-white"></span>
     </button>
     <p id="mode-hint" class="text-sm text-neutral-500 dark:text-neutral-400">
-      <span id="mode-hint-text">Keyword search matches titles, authors, tags and abstracts across all items.</span>
+      <span id="mode-hint-text">Titles, authors, tags, journals, abstracts.</span>
     </p>
   </div>
 
@@ -133,18 +133,6 @@
   <!-- Results -->
   <div id="results" class="space-y-4" aria-live="polite"></div>
 </div>
-
-<style is:global>
-  /* Search canvas reveal — staggered rise, disabled for reduced motion. */
-  @keyframes searchx-rise {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: none; }
-  }
-  .searchx-rise { animation: searchx-rise 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-  @media (prefers-reduced-motion: reduce) {
-    .searchx-rise { animation: none; }
-  }
-</style>
 
 <script>
   import EXAMPLES from '../data/search-examples.json';
@@ -297,8 +285,8 @@
         state.index = { docs: pool.docs, meta: pool.meta, facets: pool.facets };
         els.modeHintText.textContent =
           state.mode === 'semantic'
-            ? 'Semantic search matches meaning across vocabularies — Sanskrit, practitioner, scientific and everyday wording.'
-            : 'Keyword search matches titles, authors, tags, journals and full abstracts across the whole library.';
+            ? 'Meaning search — everyday words welcome.'
+            : 'Titles, authors, tags, journals, abstracts.';
         return state.pool;
       } catch (err) {
         poolPromise = null; // allow a retry on the next interaction
@@ -741,15 +729,13 @@
       ? 'Search by meaning, in your own words.'
       : 'Every record. Every file. One search.';
     const sub = semantic
-      ? 'Everyday words find Sanskrit terms, practitioner phrasing and scientific names alike.'
-      : 'Titles, authors, journals, tags and full abstracts — even the filenames of attached PDFs.';
-    const tip = semantic
-      ? 'Tip — everyday words work best; meaning search reads across vocabularies.'
-      : 'Tip — press Enter at any time to see every match.';
-    let step = 0;
-    const rise = (cls) => `class="searchx-rise ${cls}" style="animation-delay:${(step++) * 55}ms"`;
+      ? 'Everyday words find Sanskrit and scientific terms.'
+      : 'Titles, authors, journals, abstracts — even PDF filenames.';
+    // No entrance animation: the canvas renders instantly and stays put.
+    // A staggered "splash" reveal read as loading/broken on every visit.
+    const rise = (cls) => `class="${cls}"`;
     const chip = (icon, label, attrs, cls) =>
-      `<button type="button" ${attrs} class="searchx-rise ${cls} inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-2 rounded-full border px-3.5 sm:px-4 py-2 text-sm font-medium transition-all hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400" style="animation-delay:${(step++) * 45}ms">${icon}<span>${escapeHtml(label)}</span></button>`;
+      `<button type="button" ${attrs} class="${cls} inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400">${icon}<span>${escapeHtml(label)}</span></button>`;
     const groups = [];
     if (semantic && sem.length) {
       groups.push(
@@ -783,7 +769,6 @@
         <h2 ${rise('serif text-xl sm:text-2xl lg:text-3xl font-bold text-ink dark:text-white mt-2 leading-snug')}>${escapeHtml(headline)}</h2>
         <p ${rise('text-sm sm:text-base text-neutral-600 dark:text-neutral-300 mt-2 max-w-2xl')}>${escapeHtml(sub)}</p>
         <div class="mt-2">${groups.join('')}</div>
-        <p ${rise('text-xs text-neutral-400 dark:text-neutral-500 mt-6')}>${escapeHtml(tip)}</p>
       </section>`;
     els.results.querySelectorAll('button[data-q], button[data-media]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -830,8 +815,8 @@
     document.getElementById('mode-semantic').setAttribute('aria-pressed', String(mode === 'semantic'));
     els.modeHintText.textContent =
       mode === 'keyword'
-        ? 'Keyword search matches titles, authors, tags, journals and full abstracts across the whole library.'
-        : 'Semantic search matches meaning across vocabularies — Sanskrit, practitioner, scientific and everyday wording.';
+        ? 'Titles, authors, tags, journals, abstracts.'
+        : 'Meaning search — everyday words welcome.';
     if (!state.pool) renderPlaceholder();
     run();
   }

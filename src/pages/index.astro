@@ -178,9 +178,22 @@ const pinnedCards = Array.from(pinsByKey.values())
       };
     }
     // No curated ARTICLES entry: still show the pin, built from the library
-    // record itself. A pin whose record is unknown is the only case dropped.
+    // record itself. If the record fell out of the built library too, build
+    // the card from the pin alone — a published pin must never vanish.
     const rec = libraryRecords.get(pin.key);
-    if (!rec) return null;
+    if (!rec) {
+      return {
+        key: pin.key,
+        title: pin.headline || pin.key,
+        image: pin.image ? pin.image + (pin.updatedAt ? `?v=${encodeURIComponent(pin.updatedAt)}` : '') : PILLARS.explore.image,
+        badge: 'Editor pick',
+        meta: [],
+        provenance: pin.addedBy || 'G.O.A.L. Editorial Team',
+        impact: (pin.impact || '').slice(0, 240),
+        href: `/api/records/${pin.key}/source`,
+        cta: 'View source',
+      };
+    }
     const pillar: PillarKey = pillarKeys.includes(rec.p as PillarKey) ? (rec.p as PillarKey) : 'explore';
     return {
       key: pin.key,

@@ -197,7 +197,9 @@ const PILLAR_IMAGE: Record<string, string> = {
     for (const pin of mine) {
       const doc = byKey.get(pin.key);
       const fb = fallbackByKey.get(pin.key);
-      if (!doc && !fb) continue;   // pinned a key that is no longer anywhere
+      // No doc and no server card: the record fell out of the built index,
+      // but the pin itself carries headline/impact/image — render from the
+      // pin rather than silently dropping an editor's published pick.
       cards.push({
         key: pin.key,
         title: pin.headline || doc?.t || fb?.title || pin.key,
@@ -213,7 +215,7 @@ const PILLAR_IMAGE: Record<string, string> = {
         // Only when earned: the editor edited the text or ticked the box.
         reviewedByLabel: pin.reviewedByLabel,
         impact: pin.impact || doc?.b || fb?.impact || '',
-        href: doc?.d ? `https://doi.org/${doc.d}` : (doc?.u || fb?.href || '#'),
+        href: doc?.d ? `https://doi.org/${doc.d}` : (doc?.u || fb?.href || `/api/records/${pin.key}/source`),
         cta: doc?.d ? 'View DOI' : 'View source',
       });
     }
