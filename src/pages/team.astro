@@ -1,145 +1,106 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+/**
+ * Lean team page — placeholders by design.
+ *
+ * G.O.A.L. is a small, curator-led effort, not an enterprise org chart.
+ * Each card is a template: swap the silhouette for a photo and the
+ * placeholder name for the real name when the person is ready to be
+ * named publicly. No hiring language, no levels, no hours.
+ */
+const people = [
+  {
+    role: 'Founder & Project Lead',
+    name: 'Name to be added',
+    intro:
+      'Founded G.O.A.L. at Santhigram Foundation; sets the vision and looks after the curation-first direction of the library.',
+  },
+  {
+    role: 'Editorial Lead',
+    name: 'Name to be added',
+    intro:
+      'Leads the curator team — Monthly Highlights selection, impact statements, and the editorial standards on the Governance page.',
+  },
+  {
+    role: 'Technical Lead',
+    name: 'Name to be added',
+    intro:
+      'Builds and runs the platform — search, ASK AI, and the collection infrastructure that keeps everything open and fast.',
+  },
+];
 ---
 
-<BaseLayout 
+<BaseLayout
   title="Team — Global Online Ayurveda Library"
-  description="The people and partners behind G.O.A.L. — the flagship digital knowledge initiative of Santhigram Foundation."
+  description="The small team behind G.O.A.L. — the flagship digital knowledge initiative of Santhigram Foundation."
 >
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-    <div class="max-w-3xl mx-auto text-center mb-16">
-      <h1 class="text-4xl font-bold text-gray-900 dark:text-white mb-4">Our Team</h1>
-      <p class="text-xl text-gray-600 dark:text-gray-400">
-        A collaborative effort spanning product stewardship, technical leadership, content curation, research, and open-source contribution.
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="max-w-3xl mx-auto text-center mb-14">
+      <h1 class="serif text-4xl font-bold text-ink dark:text-white mb-4">Our Team</h1>
+      <p class="text-xl text-neutral-600 dark:text-neutral-400">
+        G.O.A.L. is a lean, curator-led effort of the Santhigram Foundation —
+        a small team building an open library, with scholars and contributors around it.
       </p>
     </div>
 
-    <!-- 6-Level Team Architecture -->
-    <div class="space-y-12">
-      <!-- Level 1 -->
-      <div class="border-l-4 border-primary-500 pl-6">
-        <div class="flex items-center gap-3 mb-3">
-          <span class="px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full text-sm font-medium">Level 1</span>
-          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Project Stewardship</h2>
-        </div>
-        <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-          <h3 class="font-semibold text-lg mb-2">Product Owner / Project Lead</h3>
-          <p class="text-gray-600 dark:text-gray-400 mb-3">Vision setting, strategic direction, stakeholder relations, sustainability oversight.</p>
-          <div class="text-sm text-primary-600 dark:text-primary-400">Current: You (Founder) • Time: 5–10 hrs/week</div>
-        </div>
-      </div>
-
-      <!-- Level 2 -->
-      <div class="border-l-4 border-primary-500 pl-6">
-        <div class="flex items-center gap-3 mb-3">
-          <span class="px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full text-sm font-medium">Level 2</span>
-          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Technical Leadership</h2>
-        </div>
-        <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-          <h3 class="font-semibold text-lg mb-2">Technical Lead / Architect</h3>
-          <p class="text-gray-600 dark:text-gray-400 mb-3">System architecture, code review, technical roadmap, performance & security.</p>
-          <div class="text-sm text-amber-600 dark:text-amber-400">Status: Open (Hiring / Contributor)</div>
-        </div>
-      </div>
-
-      <!-- Level 3 -->
-      <div class="border-l-4 border-primary-500 pl-6">
-        <div class="flex items-center gap-3 mb-3">
-          <span class="px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full text-sm font-medium">Level 3</span>
-          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Core Development</h2>
-        </div>
-        <div class="grid md:grid-cols-3 gap-6">
-          <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="font-semibold mb-2">Backend Developer(s)</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Zotero API, embeddings pipeline, ChromaDB, exporters.</p>
-            <div class="mt-3 text-xs text-amber-600 dark:text-amber-400">1–2 positions open</div>
-          </div>
-          <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="font-semibold mb-2">Frontend Developer(s)</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Astro templates, search UI, accessibility, responsive design.</p>
-            <div class="mt-3 text-xs text-amber-600 dark:text-amber-400">1–2 positions open</div>
-          </div>
-          <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="font-semibold mb-2">DevOps / Infrastructure</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Deployment automation, CI/CD, monitoring, security.</p>
-            <div class="mt-3 text-xs text-amber-600 dark:text-amber-400">Part-time (10–15 hrs/week)</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Level 4 -->
-      <div class="border-l-4 border-primary-500 pl-6">
-        <div class="flex items-center gap-3 mb-3">
-          <span class="px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full text-sm font-medium">Level 4</span>
-          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Content & Research</h2>
-        </div>
-        <div class="grid md:grid-cols-2 gap-6">
-          <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="font-semibold mb-2">Content Manager (Ayurveda Domain Expert)</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Editorial workflow, metadata standardization, curation of special collections, QA of Zotero content.</p>
-          </div>
-          <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="font-semibold mb-2">UX Researcher</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400">User research with academics & clinicians, usability testing, persona development.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Level 5 -->
-      <div class="border-l-4 border-primary-500 pl-6">
-        <div class="flex items-center gap-3 mb-3">
-          <span class="px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full text-sm font-medium">Level 5</span>
-          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Contributors & Community</h2>
-        </div>
-        <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-          <h3 class="font-semibold mb-3">Open Source Contributors & Community Moderators</h3>
-          <div class="grid md:grid-cols-2 gap-4 text-sm">
-            <div>
-              <div class="font-medium mb-1">Contributors</div>
-              <div class="text-gray-600 dark:text-gray-400">Bug reports, feature implementation, documentation, translations.</div>
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        people.map((p) => (
+          <div class="rounded-2xl border border-teal-100 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+            <div class="flex items-center gap-4 mb-4">
+              {/* Empty-head placeholder avatar — replace with a photo when ready. */}
+              <svg
+                class="h-14 w-14 shrink-0 rounded-full bg-teal-50 text-teal-300 dark:bg-neutral-700 dark:text-neutral-500"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-3.3 3.6-5 8-5s8 1.7 8 5v1H4v-1z" />
+              </svg>
+              <div>
+                <h2 class="serif text-lg font-semibold leading-snug text-ink dark:text-white">{p.role}</h2>
+                <p class="text-sm italic text-neutral-500 dark:text-neutral-400">{p.name}</p>
+              </div>
             </div>
-            <div>
-              <div class="font-medium mb-1">Moderators</div>
-              <div class="text-gray-600 dark:text-gray-400">Forum moderation, support, event organization (2–5 hrs/week volunteer).</div>
-            </div>
+            <p class="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{p.intro}</p>
           </div>
-        </div>
-      </div>
+        ))
+      }
+    </div>
 
-      <!-- Level 6 -->
-      <div class="border-l-4 border-primary-500 pl-6">
-        <div class="flex items-center gap-3 mb-3">
-          <span class="px-3 py-1 bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 rounded-full text-sm font-medium">Level 6</span>
-          <h2 class="text-2xl font-bold text-gray-900 dark:text-white">External Partners & Advisors</h2>
-        </div>
-        <div class="grid md:grid-cols-3 gap-6">
-          <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="font-semibold mb-2">Academic Advisors</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Ayurveda scholars, digital humanities experts, information science researchers. Quarterly engagement.</p>
-          </div>
-          <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="font-semibold mb-2">Institutional Partners</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Ayurveda research institutions, integrative medicine centers, university libraries.</p>
-          </div>
-          <div class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-            <h3 class="font-semibold mb-2">Technology Partners</h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400">Zotero community, OpenAlex, Semantic Scholar, Citation Style Language community.</p>
-          </div>
+    <div class="mt-6 rounded-2xl border border-teal-100 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+      <div class="flex flex-wrap items-start gap-4">
+        <svg
+          class="h-14 w-14 shrink-0 rounded-full bg-teal-50 text-teal-300 dark:bg-neutral-700 dark:text-neutral-500"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="8.5" r="3.2" />
+          <path d="M3.5 19c.4-2.8 2.7-4.2 5.5-4.2s5.1 1.4 5.5 4.2" />
+          <circle cx="17" cy="9.5" r="2.6" />
+          <path d="M16.4 14.9c2.3.2 3.9 1.5 4.2 4" />
+        </svg>
+        <div class="min-w-0 flex-1">
+          <h2 class="serif text-lg font-semibold text-ink dark:text-white">Advisors &amp; Contributors</h2>
+          <p class="text-sm italic text-neutral-500 dark:text-neutral-400">Names to be added</p>
+          <p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+            Ayurveda scholars, clinicians, and information-science specialists advise the library,
+            and open-source contributors help build it. Their names will appear here as
+            their roles are confirmed.
+          </p>
         </div>
       </div>
     </div>
 
-    <!-- Current Phase -->
-    <div class="mt-16 p-8 bg-primary-50 dark:bg-primary-900/20 rounded-2xl">
-      <h3 class="text-xl font-bold mb-4">Current Phase: Bootstrap (6 months)</h3>
-      <div class="grid md:grid-cols-2 gap-4 text-sm">
-        <div>✅ Product Owner — Filled</div>
-        <div>🔄 Technical Lead — Open</div>
-        <div>🔄 Backend / Frontend Dev — Open</div>
-        <div>🔄 Content Manager — Open</div>
-        <div>🔄 Contributors — Building</div>
-      </div>
-      <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">Funding: Personal / grants. Goal: Foundation phase (6–12 months) with first hires.</p>
-    </div>
+    <p class="mt-10 text-center text-sm text-neutral-500 dark:text-neutral-400">
+      Questions about the team or the curation process?
+      <a href="/governance/" class="font-medium text-teal-800 underline-offset-2 hover:underline dark:text-teal-300">Read our Editorial Governance</a>
+      or <a href="mailto:editorial@ayurvedalibrary.org" class="font-medium text-teal-800 underline-offset-2 hover:underline dark:text-teal-300">contact the editorial team</a>.
+    </p>
   </div>
 </BaseLayout>
