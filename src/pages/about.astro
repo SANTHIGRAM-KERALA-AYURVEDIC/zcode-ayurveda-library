@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { PILLARS, SOURCE_CATEGORIES, byPillar, type PillarKey } from '../data/articles';
+import { PILLARS, SOURCE_CATEGORIES, type PillarKey } from '../data/articles';
 
 const pillarKeys: PillarKey[] = ['explore', 'evidence', 'innovation', 'integration'];
 ---
@@ -10,10 +10,21 @@ const pillarKeys: PillarKey[] = ['explore', 'evidence', 'innovation', 'integrati
   description="Mission, parent organization, Four Pillars, evidence taxonomy, editorial governance and AI transparency, and the non-commercial open-access commitment of G.O.A.L."
 >
   <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-    <h1 class="serif text-3xl md:text-4xl font-bold text-ink dark:text-white mb-10">About & Editorial Governance</h1>
+    <header class="text-center mb-16">
+      <p class="text-xs font-bold uppercase tracking-[0.2em] text-teal-800 dark:text-teal-300 mb-4">About G.O.A.L.</p>
+      <h1 class="serif text-4xl md:text-5xl font-bold text-ink dark:text-white mb-5">About &amp; Editorial Governance</h1>
+      <div class="mx-auto mb-6 h-0.5 w-16 bg-copper-500"></div>
+      <p class="max-w-2xl mx-auto text-lg leading-relaxed text-neutral-600 dark:text-neutral-400">
+        An open-access scholarly repository where classical Ayurvedic knowledge, clinical research,
+        and modern biomedical inquiry meet — with transparent provenance on every record.
+      </p>
+    </header>
 
-    <section class="mb-14">
-      <h2 class="serif text-2xl font-bold text-teal-800 dark:text-teal-300 mb-4">1. Mission & Parent Organization</h2>
+    <section class="mb-16">
+      <div class="flex items-baseline gap-3 mb-4">
+        <span class="serif text-lg font-bold text-teal-700 dark:text-teal-400">01</span>
+        <h2 class="serif text-2xl font-bold text-ink dark:text-white">Mission &amp; Parent Organization</h2>
+      </div>
       <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-4">
         The Global Online Ayurveda Library (G.O.A.L.) is an open-access scholarly and educational repository built to
         bridge classical Ayurvedic texts, clinical research, and modern biomedical inquiry with clear academic
@@ -21,105 +32,139 @@ const pillarKeys: PillarKey[] = ['explore', 'evidence', 'innovation', 'integrati
         collection, classification, and semantic discovery feature on the platform is guided by human editorial
         curation and transparent source governance.
       </p>
-      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-4">
+      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-6">
         G.O.A.L. is the flagship digital knowledge initiative of
-        <a href="https://santhigramfoundation.org/" class="text-teal-800 dark:text-teal-300 hover:underline">Santhigram Foundation</a>,
+        <a href="https://santhigramfoundation.org/" class="font-medium text-teal-800 dark:text-teal-300 hover:underline">Santhigram Foundation</a>,
         a registered US 501(c)(3) nonprofit organization dedicated to integrative health education, public scholarship,
         and research.
       </p>
-      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed">
-        <strong>Core mission:</strong> Bridging classical Ayurvedic knowledge, clinical practice, and modern biomedical
-        science into a free, globally accessible repository that supports students, researchers, clinicians, educators,
-        and readers with transparent provenance and curated literature.
-      </p>
+      <div class="rounded-2xl border border-teal-100 bg-teal-50/70 dark:border-neutral-700 dark:bg-neutral-800 p-6 md:p-7">
+        <p class="text-xs font-bold uppercase tracking-[0.18em] text-teal-800 dark:text-teal-300 mb-2">Core Mission</p>
+        <p class="serif text-lg leading-relaxed text-ink dark:text-white">
+          Bridging classical Ayurvedic knowledge, clinical practice, and modern biomedical science into a free,
+          globally accessible repository that supports students, researchers, clinicians, educators, and readers —
+          with transparent provenance and curated literature.
+        </p>
+      </div>
     </section>
 
-    <section class="mb-14">
-      <h2 class="serif text-2xl font-bold text-teal-800 dark:text-teal-300 mb-4">2. Four Pillars of the Library</h2>
-      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-6">
+    <section class="mb-16">
+      <div class="flex items-baseline gap-3 mb-4">
+        <span class="serif text-lg font-bold text-teal-700 dark:text-teal-400">02</span>
+        <h2 class="serif text-2xl font-bold text-ink dark:text-white">Four Pillars of the Library</h2>
+      </div>
+      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-8">
         G.O.A.L. organizes its holdings across four core themes and specialized reference collections — including books
         and focused topic collections such as <em>Prakriti</em>, turmeric, and ashwagandha — with curated starting
         collections for each pillar.
       </p>
-      <div class="space-y-6">
+      <div class="grid gap-5 sm:grid-cols-2">
         {pillarKeys.map((key) => (
-          <div class="border-l-4 border-teal-500 pl-5">
-            <h3 class="serif text-lg font-bold text-ink dark:text-white">
-              <a href={PILLARS[key].route} class="hover:text-teal-800 dark:hover:text-teal-300">{PILLARS[key].name}</a>
-            </h3>
-            <p class="text-sm text-teal-800 dark:text-teal-300 mb-1">{PILLARS[key].role}</p>
-            <p class="text-neutral-700 dark:text-neutral-300 text-sm leading-relaxed">{PILLARS[key].description}</p>
+          <a
+            href={PILLARS[key].route}
+            class="group rounded-2xl border border-teal-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md dark:border-neutral-700 dark:bg-neutral-800"
+          >
+            <img src={PILLARS[key].image} alt="" loading="lazy" class="mb-4 h-28 w-full rounded-xl object-cover" />
+            <h3 class="serif text-lg font-bold text-ink dark:text-white group-hover:text-teal-800 dark:group-hover:text-teal-300">{PILLARS[key].name}</h3>
+            <p class="text-sm font-medium text-teal-800 dark:text-teal-300 mb-2">{PILLARS[key].role}</p>
+            <p class="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{PILLARS[key].description}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="mb-16">
+      <div class="flex items-baseline gap-3 mb-4">
+        <span class="serif text-lg font-bold text-teal-700 dark:text-teal-400">03</span>
+        <h2 class="serif text-2xl font-bold text-ink dark:text-white">Evidence Taxonomy &amp; Source Transparency</h2>
+      </div>
+      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-8">
+        To support transparency and help visitors, researchers, and readers verify source provenance, G.O.A.L.
+        explicitly defines and tags materials across four primary source and evidence categories. Every record carries
+        its source category.
+      </p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {SOURCE_CATEGORIES.map((c) => (
+          <div class="rounded-xl border border-teal-100 bg-white px-5 py-4 dark:border-neutral-700 dark:bg-neutral-800">
+            <p class="font-semibold text-ink dark:text-white">{c.name}</p>
+            <p class="mt-1 text-sm text-teal-800 dark:text-teal-300">{c.pillar}</p>
           </div>
         ))}
       </div>
     </section>
 
-    <section class="mb-14">
-      <h2 class="serif text-2xl font-bold text-teal-800 dark:text-teal-300 mb-4">3. Evidence Taxonomy & Source Transparency</h2>
-      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-6">
-        To support transparency and help visitors, researchers, and readers verify source provenance, G.O.A.L.
-        explicitly defines and tags materials across four primary source and evidence categories. Every record carries
-        its source category.
-      </p>
-      <ul class="space-y-3">
-        {SOURCE_CATEGORIES.map((c) => (
-          <li class="text-neutral-700 dark:text-neutral-300">
-            <strong class="text-ink dark:text-white">{c.name}</strong> — {c.pillar}
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section id="editorial-process" class="mb-14 scroll-mt-24">
-      <h2 class="serif text-2xl font-bold text-teal-800 dark:text-teal-300 mb-4">4. Editorial Governance & AI Transparency</h2>
-      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-6">
+    <section id="editorial-process" class="mb-16 scroll-mt-24">
+      <div class="flex items-baseline gap-3 mb-4">
+        <span class="serif text-lg font-bold text-teal-700 dark:text-teal-400">04</span>
+        <h2 class="serif text-2xl font-bold text-ink dark:text-white">Editorial Governance &amp; AI Transparency</h2>
+      </div>
+      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-8">
         To make clear how human oversight governs every stage of the library, the editorial workflow separates
-        <strong>broad scholarly inclusion</strong> from <strong>selective editorial ranking</strong>. Literature is
+        <strong class="text-ink dark:text-white">broad scholarly inclusion</strong> from <strong class="text-ink dark:text-white">selective editorial ranking</strong>. Literature is
         compiled systematically from accessible scholarly and biomedical databases — PubMed, ScienceDirect, Google
         Scholar, JSTOR, and the Cochrane database — alongside backward and forward cross-references. Because automated
         browser connectors frequently extract incomplete bibliographic records, every item undergoes manual
         verification in Zotero during ongoing monthly updates.
       </p>
 
-      <h3 class="serif text-lg font-bold text-ink dark:text-white mb-3">The four-step human curation process</h3>
-      <ol class="list-decimal list-inside space-y-3 text-neutral-700 dark:text-neutral-300 mb-8">
-        <li><strong>Theme selection at discovery</strong> — the curator reviews the title and scope to decide which of the four theme folders best fits the work, saving it directly into that folder in Zotero.</li>
-        <li><strong>Bibliographic & metadata remediation</strong> — the curator manually audits and completes publication dates, volume/issue, page numbers, DOIs, canonical URLs, ISBNs, standardized journal abbreviations, and complete author lists.</li>
-        <li><strong>Open-access verification & manual retrieval</strong> — the curator visits the source journal or repository directly, verifies open-access licensing, and attaches the full text manually. Paywalled records are preserved as verified bibliographic citations without unauthorized file hosting.</li>
-        <li><strong>Deduplication in Zotero</strong> — duplicate records are identified and resolved using Zotero's built-in detection, retaining the most complete and accurate record.</li>
+      <h3 class="serif text-xl font-bold text-ink dark:text-white mb-5">The Four-Step Human Curation Process</h3>
+      <ol class="space-y-4 mb-10">
+        {[
+          ['Theme selection at discovery', 'the curator reviews the title and scope to decide which of the four theme folders best fits the work, saving it directly into that folder in Zotero.'],
+          ['Bibliographic & metadata remediation', 'the curator manually audits and completes publication dates, volume/issue, page numbers, DOIs, canonical URLs, ISBNs, standardized journal abbreviations, and complete author lists.'],
+          ['Open-access verification & manual retrieval', 'the curator visits the source journal or repository directly, verifies open-access licensing, and attaches the full text manually. Paywalled records are preserved as verified bibliographic citations without unauthorized file hosting.'],
+          ['Deduplication in Zotero', 'duplicate records are identified and resolved using Zotero’s built-in detection, retaining the most complete and accurate record.'],
+        ].map(([title, body], i) => (
+          <li class="flex gap-4 rounded-2xl border border-teal-100 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800">
+            <span class="serif flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-800 text-base font-bold text-white dark:bg-teal-600">{i + 1}</span>
+            <div>
+              <p class="font-semibold text-ink dark:text-white">{title}</p>
+              <p class="mt-1 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">— {body}</p>
+            </div>
+          </li>
+        ))}
       </ol>
 
-      <h3 class="serif text-lg font-bold text-ink dark:text-white mb-3">GOAL Monthly Highlights — selection criteria</h3>
-      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-4">
-        Each month's editorial picks select <strong>eight standout articles — two from each theme</strong> — and feature
+      <h3 class="serif text-xl font-bold text-ink dark:text-white mb-4">GOAL Monthly Highlights — Selection Criteria</h3>
+      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed mb-5">
+        Each month&rsquo;s editorial picks select <strong class="text-ink dark:text-white">eight standout articles — two from each theme</strong> — and feature
         them in GOAL Monthly Highlights, each with a concise summary, keywords, and a topic-matched visual. Ranking is
         reserved strictly for editorial highlights; the main catalog aims for breadth. The five ranking criteria are:
       </p>
-      <ol class="list-decimal list-inside space-y-2 text-neutral-700 dark:text-neutral-300 mb-8">
-        <li><strong>Absence of commercial conflict of interest</strong> — priority to independently funded academic, government, or nonprofit research; studies directly funded by the commercial manufacturer of the tested product are deprioritized or excluded from featured highlights.</li>
-        <li><strong>Journal quality & indexing standing</strong> — established, peer-reviewed journals indexed in MEDLINE/PubMed, Scopus, Web of Science.</li>
-        <li><strong>Institutional & research center credibility</strong> — recognized universities, academic medical centers, national research councils, or multi-center clinical consortia.</li>
-        <li><strong>Author & editorial track record</strong> — scholarly standing, domain specialization, clear disclosures of ethics approval, trial registration, and funding sources.</li>
-        <li><strong>Methodological rigor & translational relevance</strong> — strong design for the category and clear significance for researchers, educators, or clinicians.</li>
+      <ol class="list-decimal pl-6 space-y-3 marker:font-semibold marker:text-teal-700 dark:marker:text-teal-400 text-neutral-700 dark:text-neutral-300 leading-relaxed mb-10">
+        <li><strong class="text-ink dark:text-white">Absence of commercial conflict of interest</strong> — priority to independently funded academic, government, or nonprofit research; studies directly funded by the commercial manufacturer of the tested product are deprioritized or excluded from featured highlights.</li>
+        <li><strong class="text-ink dark:text-white">Journal quality &amp; indexing standing</strong> — established, peer-reviewed journals indexed in MEDLINE/PubMed, Scopus, Web of Science.</li>
+        <li><strong class="text-ink dark:text-white">Institutional &amp; research center credibility</strong> — recognized universities, academic medical centers, national research councils, or multi-center clinical consortia.</li>
+        <li><strong class="text-ink dark:text-white">Author &amp; editorial track record</strong> — scholarly standing, domain specialization, clear disclosures of ethics approval, trial registration, and funding sources.</li>
+        <li><strong class="text-ink dark:text-white">Methodological rigor &amp; translational relevance</strong> — strong design for the category and clear significance for researchers, educators, or clinicians.</li>
       </ol>
 
-      <h3 class="serif text-lg font-bold text-ink dark:text-white mb-3">AI transparency</h3>
+      <div class="rounded-2xl border border-teal-100 bg-teal-50/70 dark:border-neutral-700 dark:bg-neutral-800 p-6 md:p-7">
+        <h3 class="serif text-lg font-bold text-ink dark:text-white mb-3">AI Transparency</h3>
+        <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed">
+          Any website search, semantic discovery, or retrieval tools assist cross-terminology navigation and help visitors
+          locate curated records — they do not generate personalized medical advice, diagnosis, or treatment
+          recommendations. Connections are shown, but provenance stays clear: users see the source type on every result.
+        </p>
+        <p class="serif mt-4 text-lg italic text-teal-900 dark:text-teal-200">AI suggests; curators decide.</p>
+      </div>
+    </section>
+
+    <section class="mb-4">
+      <div class="flex items-baseline gap-3 mb-4">
+        <span class="serif text-lg font-bold text-teal-700 dark:text-teal-400">05</span>
+        <h2 class="serif text-2xl font-bold text-ink dark:text-white">Non-Commercial &amp; Open-Access Commitment</h2>
+      </div>
       <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed">
-        Any website search, semantic discovery, or retrieval tools assist cross-terminology navigation and help visitors
-        locate curated records — they do not generate personalized medical advice, diagnosis, or treatment
-        recommendations. Connections are shown, but provenance stays clear: users see the source type on every result.
-        <strong>AI suggests; curators decide.</strong>
+        G.O.A.L. is a non-commercial, open-access educational and research repository supported by Santhigram
+        Foundation. It is free to the public, carries no advertising, and does not sell products, supplements,
+        or clinical medical services.
       </p>
     </section>
 
-    <section class="mb-14">
-      <h2 class="serif text-2xl font-bold text-teal-800 dark:text-teal-300 mb-4">5. Non-Commercial & Open-Access Commitment</h2>
-      <p class="text-neutral-700 dark:text-neutral-300 leading-relaxed">
-        G.O.A.L. is a non-commercial, open-access educational and research repository supported by Santhigram
-        Foundation. It is free to the public, carries no advertising, and does not sell commercial products,
-        supplements, or clinical medical services. G.O.A.L. is non-commercial, ad-free, and does not sell medical
-        treatments or products.
-      </p>
-    </section>
+    <div class="mt-14 flex flex-wrap justify-center gap-3">
+      <a href="/governance/" class="rounded-lg bg-teal-800 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-700 dark:bg-teal-600 dark:hover:bg-teal-500">Read the Editorial Governance</a>
+      <a href="/team/" class="rounded-lg border border-teal-200 px-5 py-2.5 text-sm font-semibold text-teal-800 transition-colors hover:bg-teal-50 dark:border-neutral-600 dark:text-teal-300 dark:hover:bg-neutral-800">Meet the Team</a>
+    </div>
   </div>
 </BaseLayout>
