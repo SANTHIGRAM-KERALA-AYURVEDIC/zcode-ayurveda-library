@@ -166,7 +166,9 @@ const pinnedCards = Array.from(pinsByKey.values())
       return {
         key: article.zoteroKey || article.id,
         title: pin.headline || article.title,
-        image: PILLARS[article.pillar].image,
+        // The editor's uploaded image wins; assets serve immutable for a
+        // year, so version the URL by the pin's update time.
+        image: pin.image ? pin.image + (pin.updatedAt ? `?v=${encodeURIComponent(pin.updatedAt)}` : '') : PILLARS[article.pillar].image,
         badge: 'Editor pick',
         meta: [String(article.year), article.journal],
         provenance: pin.addedBy || 'G.O.A.L. Editorial Team',
@@ -183,7 +185,7 @@ const pinnedCards = Array.from(pinsByKey.values())
     return {
       key: pin.key,
       title: pin.headline || rec.t || pin.key,
-      image: PILLARS[pillar].image,
+      image: pin.image ? pin.image + (pin.updatedAt ? `?v=${encodeURIComponent(pin.updatedAt)}` : '') : PILLARS[pillar].image,
       badge: 'Editor pick',
       meta: [rec.y ? String(rec.y) : '', rec.j || ''].filter(Boolean),
       provenance: pin.addedBy || 'G.O.A.L. Editorial Team',

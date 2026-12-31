@@ -1,114 +1,126 @@
 {
   "version": 2,
-  "updatedAt": "2026-12-22T23:43:26.072Z",
+  "updatedAt": "2026-12-31T04:47:42.800Z",
   "carousel": [
     {
       "key": "DI4LH2GR",
       "headline": "Herbal oils for knee osteoarthritis, across trials",
-      "impact": "A meta-analysis of 20 randomised trials and 1,546 patients Gn++n++ the largest single body of evidence on this intervention, and a useful answer to \"does anything topical actually work?\"",
+      "impact": "A meta-analysis of 20 randomised trials and 1,546 patients — the largest single body of evidence on this intervention, and a useful answer to \"does anything topical actually work?\"",
       "pillar": "evidence",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-03T23:31:27.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.862Z"
     },
     {
       "key": "2YKDP2ZY",
       "headline": "Agnikarma: from classical Samhitas to the modern clinic",
       "impact": "Traces a thermal therapeutic from its textual description through to contemporary protocol, showing how a classical technique is validated rather than replaced.",
       "pillar": "explore",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.688Z"
     },
     {
       "key": "Q3XR5BJZ",
       "headline": "The tenfold diagnostic model, still taught",
-      "impact": "Sets out Dashavidha Pariksha as a complete examination system Gn++n++ and the strongest single answer to the claim that Ayurveda lacks a structured method of examination.",
+      "impact": "Sets out Dashavidha Pariksha as a complete examination system — and the strongest single answer to the claim that Ayurveda lacks a structured method of examination.",
       "pillar": "explore",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.515Z"
     },
     {
       "key": "3547VRDW",
       "headline": "Mutraghata: surgical management in the classical texts",
       "impact": "A worked example of urological description in the Samhitas, useful for anyone comparing classical operative care with its historical contemporaries.",
       "pillar": "explore",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.339Z"
     },
     {
       "key": "6S6T6PZA",
-      "headline": "Ayurvedic intervention as an adjuvant Gn++n++ a measured claim",
+      "headline": "Ayurvedic intervention as an adjuvant — a measured claim",
       "impact": "Reports effectiveness and safety for Ayurveda alongside conventional care, which is the framing the evidence base most supports and the least often stated.",
       "pillar": "evidence",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.160Z"
     },
     {
       "key": "XR2N7P9R",
       "headline": "Saffron: liver and kidney function over time",
       "impact": "Reports organ-function outcomes rather than the biomarker surrogates common to most botanical trials, which makes it a rarer kind of safety study.",
       "pillar": "evidence",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.984Z"
     },
     {
       "key": "BDF7VWNY",
       "headline": "AI in drug discovery, read against the classical corpus",
-      "impact": "Argues for integrating machine learning into discovery from traditional systems Gn++n++ and is candid about where the medicinal-plant literature is not yet fit to train on.",
+      "impact": "Argues for integrating machine learning into discovery from traditional systems — and is candid about where the medicinal-plant literature is not yet fit to train on.",
       "pillar": "innovation",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.804Z"
     },
     {
       "key": "CXMGA43U",
       "headline": "Herbal medicine meets machine learning",
       "impact": "A systematic review of the intersection, useful precisely because it maps what has been claimed against what has actually been demonstrated.",
       "pillar": "innovation",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.628Z"
     },
     {
       "key": "UIHIV4TL",
       "headline": "Predicting the active phytochemicals of Hingut",
-      "impact": "A network-pharmacology prediction workflow on a single classical formulation Gn++n++ a template that generalises to any named Ayurvedic preparation.",
+      "impact": "A network-pharmacology prediction workflow on a single classical formulation — a template that generalises to any named Ayurvedic preparation.",
       "pillar": "innovation",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.451Z"
     },
     {
       "key": "XT7EE9QI",
       "headline": "A clinical guideline tested against usual practice",
-      "impact": "Compares guideline-led diabetes management with routine care Gn++n++ the question every integration programme eventually has to answer with numbers.",
+      "impact": "Compares guideline-led diabetes management with routine care — the question every integration programme eventually has to answer with numbers.",
       "pillar": "integration",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.279Z"
     },
     {
       "key": "QNEXV5J4",
       "headline": "Practitioners on non-communicable disease care",
       "impact": "Interview evidence on how Ayurvedic practitioners position themselves in NCD care, which is the layer integration debates usually skip.",
       "pillar": "integration",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:45.763Z"
     },
     {
       "key": "6HHURCPB",
       "headline": "Integrative and complementary practice in diabetes care",
       "impact": "Describes how complementary practice actually sits alongside conventional diabetes management, rather than how it is prescribed to.",
       "pillar": "integration",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:45.587Z"
     }
   ],
   "collections": [],
@@ -116,122 +128,147 @@
     {
       "key": "DI4LH2GR",
       "headline": "Herbal oils for knee osteoarthritis, across trials",
-      "impact": "A meta-analysis of 20 randomised trials and 1,546 patients Gn++n++ the largest single body of evidence on this intervention, and a useful answer to \"does anything topical actually work?\"",
+      "impact": "A meta-analysis of 20 randomised trials and 1,546 patients — the largest single body of evidence on this intervention, and a useful answer to \"does anything topical actually work?\"",
       "pillar": "evidence",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-03T23:31:27.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.862Z"
     },
     {
       "key": "2YKDP2ZY",
       "headline": "Agnikarma: from classical Samhitas to the modern clinic",
       "impact": "Traces a thermal therapeutic from its textual description through to contemporary protocol, showing how a classical technique is validated rather than replaced.",
       "pillar": "explore",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.688Z"
     },
     {
       "key": "Q3XR5BJZ",
       "headline": "The tenfold diagnostic model, still taught",
-      "impact": "Sets out Dashavidha Pariksha as a complete examination system Gn++n++ and the strongest single answer to the claim that Ayurveda lacks a structured method of examination.",
+      "impact": "Sets out Dashavidha Pariksha as a complete examination system — and the strongest single answer to the claim that Ayurveda lacks a structured method of examination.",
       "pillar": "explore",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.515Z"
     },
     {
       "key": "3547VRDW",
       "headline": "Mutraghata: surgical management in the classical texts",
       "impact": "A worked example of urological description in the Samhitas, useful for anyone comparing classical operative care with its historical contemporaries.",
       "pillar": "explore",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.339Z"
     },
     {
       "key": "6S6T6PZA",
-      "headline": "Ayurvedic intervention as an adjuvant Gn++n++ a measured claim",
+      "headline": "Ayurvedic intervention as an adjuvant — a measured claim",
       "impact": "Reports effectiveness and safety for Ayurveda alongside conventional care, which is the framing the evidence base most supports and the least often stated.",
       "pillar": "evidence",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:47.160Z"
     },
     {
       "key": "XR2N7P9R",
       "headline": "Saffron: liver and kidney function over time",
       "impact": "Reports organ-function outcomes rather than the biomarker surrogates common to most botanical trials, which makes it a rarer kind of safety study.",
       "pillar": "evidence",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.984Z"
     },
     {
       "key": "BDF7VWNY",
       "headline": "AI in drug discovery, read against the classical corpus",
-      "impact": "Argues for integrating machine learning into discovery from traditional systems Gn++n++ and is candid about where the medicinal-plant literature is not yet fit to train on.",
+      "impact": "Argues for integrating machine learning into discovery from traditional systems — and is candid about where the medicinal-plant literature is not yet fit to train on.",
       "pillar": "innovation",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.804Z"
     },
     {
       "key": "CXMGA43U",
       "headline": "Herbal medicine meets machine learning",
       "impact": "A systematic review of the intersection, useful precisely because it maps what has been claimed against what has actually been demonstrated.",
       "pillar": "innovation",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.628Z"
     },
     {
       "key": "UIHIV4TL",
       "headline": "Predicting the active phytochemicals of Hingut",
-      "impact": "A network-pharmacology prediction workflow on a single classical formulation Gn++n++ a template that generalises to any named Ayurvedic preparation.",
+      "impact": "A network-pharmacology prediction workflow on a single classical formulation — a template that generalises to any named Ayurvedic preparation.",
       "pillar": "innovation",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.451Z"
     },
     {
       "key": "XT7EE9QI",
       "headline": "A clinical guideline tested against usual practice",
-      "impact": "Compares guideline-led diabetes management with routine care Gn++n++ the question every integration programme eventually has to answer with numbers.",
+      "impact": "Compares guideline-led diabetes management with routine care — the question every integration programme eventually has to answer with numbers.",
       "pillar": "integration",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:46.279Z"
     },
     {
       "key": "QNEXV5J4",
       "headline": "Practitioners on non-communicable disease care",
       "impact": "Interview evidence on how Ayurvedic practitioners position themselves in NCD care, which is the layer integration debates usually skip.",
       "pillar": "integration",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:45.763Z"
     },
     {
       "key": "6HHURCPB",
       "headline": "Integrative and complementary practice in diabetes care",
       "impact": "Describes how complementary practice actually sits alongside conventional diabetes management, rather than how it is prescribed to.",
       "pillar": "integration",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T04:41:03.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:45.587Z"
     },
     {
       "key": "F4MGSMQK",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T16:09:02.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:45.408Z"
     },
     {
       "key": "KAR35RVB",
+      "slot": "editorial",
       "addedBy": "nikhil@santhigramfoundation.org",
       "addedAt": "2026-12-04T16:15:32.000Z",
-      "updatedAt": "2026-12-05T04:46:44.000Z"
+      "updatedAt": "2026-12-31T04:37:45.233Z"
+    },
+    {
+      "key": "QIKAYDDB",
+      "headline": "Sleep and immune-inflammatory signaling.",
+      "impact": "Sleep and immune-inflammatory signaling are reciprocally linked, but the impact of a measured cytokine depends on the sleep construct, population, sample, assay, and study design. To extend prior broad and disorder-specific syntheses by sep",
+      "pillar": "explore",
+      "note": "TEST",
+      "image": "/api/assets/goal/qikayddb.webp",
+      "slot": "editorial",
+      "addedBy": "nikhil@santhigramfoundation.org",
+      "updatedAt": "2026-12-31T04:37:44.641Z"
     }
   ]
 }

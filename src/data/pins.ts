@@ -21,8 +21,13 @@ export interface Pin {
   /** Free-form curator note. */
   note?: string;
   pillar?: string;
+  /** Editor-uploaded display image (served from R2 via /api/assets). */
+  image?: string;
+  /** Carousel row this pin belongs to; unset reads as 'editorial'. */
+  slot?: string;
   addedBy?: string;
   addedAt?: string;
+  updatedAt?: string;
 }
 
 export interface Collection {

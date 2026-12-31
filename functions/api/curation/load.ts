@@ -27,9 +27,14 @@ interface PinRow {
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   try {
+    // Public read by design: the home page hydrates its carousels from this
+    // endpoint without a session (see LivePicks). Requiring sign-in here
+    // broke that hydration outright (401 → stale build-time pins forever).
+    // Staff-only fields below stay gated: the user roster and raw adder
+    // emails are only included when a curator/admin session is present;
+    // everyone else gets display labels, never logins.
     const session = await currentUser(request, env);
-    if (!session) return json({ error: 'Sign in required.' }, 401);
-    const staff = can(session.role, 'curator');
+    const staff = Boolean(session && can(session.role, 'curator'));
 
     const useNeon = Boolean(env.NEON_DATABASE_URL);
     const neonUrl = env.NEON_DATABASE_URL;
@@ -140,11 +145,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         item_count: Number(c.item_count),
       })),
       users: staff ? usersList : undefined,
-      me: {
+      me: session ? {
         email: session.email,
         name: session.name,
         role: session.role,
-      },
+      } : null,
     });
   } catch (err) {
     return json({ configured: false, error: (err as Error).message, pins: [] }, 200);

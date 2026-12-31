@@ -118,7 +118,7 @@ async function main() {
     try {
       const rows = await neonQuery(`
         SELECT zotero_key, headline, impact, pillar, note, source_category,
-               added_by, added_at, updated_at
+               image, slot, added_by, added_at, updated_at
           FROM pins ORDER BY updated_at DESC
       `);
 
@@ -143,6 +143,8 @@ async function main() {
         pillar: r.pillar || undefined,
         note: r.note || undefined,
         sourceCategory: r.source_category || undefined,
+        image: r.image || undefined,
+        slot: r.slot || undefined,
         addedBy: r.added_by || undefined,
         addedAt: r.added_at || undefined,
         updatedAt: r.updated_at || undefined,
@@ -175,7 +177,7 @@ async function main() {
   try {
     const pins = await d1Query({ ...cf, databaseId: dbId }, `
       SELECT zotero_key, headline, impact, pillar, note, source_category,
-             added_by, added_at, updated_at
+             image, slot, added_by, added_at, updated_at
         FROM pins ORDER BY updated_at DESC
     `);
 
@@ -191,6 +193,8 @@ async function main() {
       pillar: r.pillar || undefined,
       note: r.note || undefined,
       sourceCategory: r.source_category || undefined,
+      image: r.image || undefined,
+      slot: r.slot || undefined,
       addedBy: r.added_by || undefined,
       addedAt: r.added_at || undefined,
       updatedAt: r.updated_at || undefined,

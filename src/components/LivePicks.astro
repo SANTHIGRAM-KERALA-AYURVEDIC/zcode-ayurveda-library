@@ -201,7 +201,10 @@ const PILLAR_IMAGE: Record<string, string> = {
       cards.push({
         key: pin.key,
         title: pin.headline || doc?.t || fb?.title || pin.key,
-        image: PILLAR_IMAGE[pin.pillar] || PILLAR_IMAGE[doc?.p] || fb?.image || PILLAR_IMAGE.explore,
+        // The editor's uploaded image wins over the pillar stock image.
+        // Asset URLs are served immutable for a year, so a re-upload under
+        // the same key needs the version query or browsers keep the old one.
+        image: pin.image ? pin.image + (pin.updatedAt ? `?v=${encodeURIComponent(String(pin.updatedAt))}` : '') : (PILLAR_IMAGE[pin.pillar] || PILLAR_IMAGE[doc?.p] || fb?.image || PILLAR_IMAGE.explore),
         badge: pin.pillar ? String(pin.pillar) : 'Editor pick',
         meta: doc ? [doc.y || '', doc.j || ''].filter(Boolean) : (fb?.meta || []),
         // A label, never the pinner's login — see functions/api/curation/load.ts.
